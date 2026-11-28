@@ -515,16 +515,26 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
     `touch-none` para que la lista no se desplace a la vez; las flechas
     arriba/abajo son la alternativa por teclado. No vuelvas a `draggable` en
     `DownloadRow`.
+13. **`android-actions/setup-android@v3` ya no puede instalar su paquete por
+    defecto**: pide `tools platform-tools`, y `tools` desapareció del repositorio
+    del SDK. El job moría en el primer `sdkmanager` con «Failed to find package
+    'tools'» **antes** de compilar nada. En `release.yml` va con
+    `packages: platform-tools`; el runner ya trae plataformas y build-tools. El
+    job de `ci.yml` no usa la acción: le basta el SDK preinstalado.
 
 ## CI
 
-`.github/workflows/ci.yml` — cuatro jobs en push/PR a `main`/`master`:
+`.github/workflows/ci.yml` — cinco jobs en push a `main` y en **cualquier** PR
+(sin filtro de rama: un PR apilado sobre otra rama también tiene que verificarse):
 
 - **frontend** (ubuntu): `npm ci` → `npm run check` → `npm run build`.
 - **android** (ubuntu): `npm ci` → `npm run build` → `cargo check --target
   aarch64-linux-android` con el NDK r28. Es el único sitio donde el código
   `#[cfg(target_os = "android")]` se compila además del build del APK.
-- **seguridad** (ubuntu): RustSec sobre `Cargo.lock`.
+- **seguridad** (ubuntu): RustSec sobre `src-tauri/Cargo.lock`
+  (`working-directory: src-tauri`; el lock no está en la raíz). Ignora una lista
+  explícita de avisos transitivos de Tauri/GTK y reqwest: si aparece uno nuevo,
+  el job falla.
 - **rust** (ubuntu + windows, matriz): `cargo fmt --check` → `cargo clippy -D
   warnings` → `cargo test` → `cargo check`.
 
