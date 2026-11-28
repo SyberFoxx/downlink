@@ -508,35 +508,40 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 ## CI
 
-`.github/workflows/ci.yml` — dos jobs en push/PR a `main`:
+`.github/workflows/ci.yml` — cuatro jobs en push/PR a `main`/`master`:
+
 - **frontend** (ubuntu): `npm ci` → `npm run check` → `npm run build`.
-- **rust** (ubuntu + windows, matriz): `cargo fmt --check` → `cargo clippy -D warnings` → `cargo test` → `cargo check`.
-
-El código `#[cfg(target_os = "android")]` **no lo ve el CI de escritorio**: para
-comprobarlo hace falta el target del NDK:
-
-```sh
-cargo check --target aarch64-linux-android
-```
+- **android** (ubuntu): `npm ci` → `npm run build` → `cargo check --target
+  aarch64-linux-android` con el NDK r28. Es el único sitio donde el código
+  `#[cfg(target_os = "android")]` se compila además del build del APK.
+- **seguridad** (ubuntu): RustSec sobre `Cargo.lock`.
+- **rust** (ubuntu + windows, matriz): `cargo fmt --check` → `cargo clippy -D
+  warnings` → `cargo test` → `cargo check`.
 
 Verifica el CI con: `gh run watch <run-id> --exit-status`.
 
 `.github/workflows/release.yml` — empaquetado y publicación:
 
 - Se dispara al etiquetar `v*` (o a mano con `workflow_dispatch`, que solo sube
-  los artefactos sin publicar — sirve para probar el workflow).
+  los artefactos sin publicar — sirve para probar el workflow, incluido el APK).
 - Job **bundle** (matriz ubuntu + windows): `npm run tauri build -- --bundles …`
   → `.deb`, `.rpm` y AppImage en Linux; `.msi` y NSIS en Windows. En Linux
   instala además `libfuse2` y `patchelf` (necesarios para el AppImage). Los
   binarios se suben como artefactos.
-- Job **release** (solo con tag, `permissions: contents: write`): junta los
-  artefactos con `download-artifact` y crea la release subiendo los ficheros
-  (`gh release create <tag> "${assets[@]}"`, con los nombres sacados de
-  `find dist -type f`; o `gh release upload --clobber` si la release ya existe).
-  **Ojo**: los artefactos llegan con la subcarpeta de cada plataforma
-  (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande a
-  directorios y `gh` falla con «read dist/rpm: is a directory».
-- **Pendiente (v1.0)**: construir el APK arm64 en el workflow.
+- Job **android** (ubuntu): instala JDK 17 + SDK + NDK r28, construye los
+  motores con `scripts/android-engine.sh` (cacheado por hash del script; el
+  script ya es reanudable por `stamps`), compila con `tauri android build --apk`
+  y sube el artefacto `instaladores-Android`. Firma solo si existen los secretos
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y
+  `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar** (no instala
+  encima de uno firmado).
+- Job **release** (solo con tag, `permissions: contents: write`, `needs:
+  [bundle, android]`): junta los artefactos con `download-artifact` y crea la
+  release subiendo los ficheros (`gh release create <tag> "${assets[@]}"`, con
+  los nombres sacados de `find dist -type f`; o `gh release upload --clobber` si
+  la release ya existe). **Ojo**: los artefactos llegan con la subcarpeta de cada
+  plataforma (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande
+  a directorios y `gh` falla con «read dist/rpm: is a directory».
 
 ## Estado y roadmap
 
@@ -557,8 +562,8 @@ Resumen:
 - **v0.9** ✅ — carpeta configurable, SponsorBlock, cola persistente, notificaciones, bandeja, reintentar, toasts, pegado global y marca propia.
 - **v0.10** ✅ — instaladores deb/rpm/AppImage y MSI/NSIS publicados en GitHub Releases por el workflow `release.yml`.
 - **v1.0** 🚧 — **Android (arm64)**: funcional en dispositivo (motores empaquetados, galería,
-  servicio en primer plano, *pickers*, APK firmado). Queda el CI de Android y el pulido que
-  salga de probar en el teléfono. Ver `docs/android-v1.md`.
+  servicio en primer plano, *pickers*, APK firmado, CI de Android y APK publicado en cada
+  release). Queda el pulido que salga de probar en el teléfono. Ver `docs/android-v1.md`.
 
 ## Al terminar un cambio
 

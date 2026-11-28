@@ -21,7 +21,7 @@ fases. Las referencias son del árbol en v0.10.0 (`archivo:línea`).
 | | |
 |---|---|
 | **Bloqueantes** | Ejecutar el motor (W^X: **resuelto**; empaquetado y funcionando), acceso al almacenamiento (galería **resuelto**) |
-| **A adaptar** | CI de Android (pendiente); resto de la UI táctil **hecho** |
+| **A adaptar** | CI de Android **hecho**; resto de la UI táctil **hecho** |
 | **Ya preparado** | Tokens de tema, cola/historial/persistencia, TLS rustls, plugins, iconos Android, frontend estático, andamiaje Android, *share intent* |
 
 La buena noticia: la app está bien separada. **El sistema de temas, el estado y
@@ -353,9 +353,12 @@ navegador real a 390×844.
 - [x] Ajustes en Android: las filas de «comprobar/actualizar» y los interruptores de
       descarga automática cuentan que ffmpeg y el runtime JS vienen con la app, y que
       solo yt-dlp se pone al día solo.
-- [ ] App Bundle/`abiFilters`: no servir las tres arquitecturas al mismo teléfono.
-- [ ] CI: `cargo check --target aarch64-linux-android` y la construcción de los
-      motores, o el código `#[cfg(target_os = "android")]` no se compila nunca.
+- [x] App Bundle/`abiFilters`: `abiFilters += "arm64-v8a"`, así el APK no carga
+      las otras ABI, que no tienen motores con los que funcionar.
+- [x] CI: `cargo check --target aarch64-linux-android` en cada push (job
+      `Android` de `ci.yml`, con el NDK r28). Los motores no se compilan en cada
+      push: el APK los construye el job `APK — Android arm64` de `release.yml`,
+      con caché por hash del script.
 - [ ] Verificar el `spawn` real en dispositivo (`ytdlp.rs:730`, `queue.rs:381`).
 
 ### Fase D — Almacenamiento y salida
@@ -417,7 +420,12 @@ al terminar la descarga (`queue.rs::cleanup_companions`), así que no se acumula
 
 - [x] Firma con almacén propio (`downlink-release.keystore`), `versionCode`/`versionName`
       y minSdk 24.
-- [ ] APK/AAB en `release.yml` (que el CI construya el APK en cada versión).
+- [x] APK/AAB en `release.yml`: el job `APK — Android arm64` construye los
+      motores, compila el APK y lo sube como artefacto; el job de release lo
+      publica junto a los instaladores de escritorio. Firma con
+      `ANDROID_KEYSTORE_BASE64` y sus contraseñas si están en los secretos del
+      repositorio; sin ellos el APK sale **sin firmar** (sirve para probar, no
+      para actualizar una instalación existente).
 
 ---
 
