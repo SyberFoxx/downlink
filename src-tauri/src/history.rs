@@ -93,7 +93,7 @@ pub fn save(app: &AppHandle, entries: &[HistoryEntry]) -> Result<(), String> {
     }
     let json = serde_json::to_string(entries)
         .map_err(|e| format!("No se pudo serializar el historial: {e}"))?;
-    std::fs::write(&path, json).map_err(|e| format!("No se pudo guardar el historial: {e}"))
+    crate::persist::write(&path, &json).map_err(|e| format!("No se pudo guardar el historial: {e}"))
 }
 
 impl HistoryState {

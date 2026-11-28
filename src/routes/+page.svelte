@@ -6,8 +6,8 @@
   import Toasts from "$lib/components/Toasts.svelte";
   import { initTheme, theme } from "$lib/theme.svelte";
   import { startEngineListener } from "$lib/engine.svelte";
+  import { checkForAppUpdate } from "$lib/update.svelte";
   import {
-    QUEUE_DRAG_TYPE,
     extractUrls,
     handleIncoming,
     handleShared,
@@ -61,8 +61,6 @@
   function isExternalDrag(e: DragEvent): boolean {
     const types = e.dataTransfer?.types;
     if (!types) return false;
-    // El reordenamiento interno de la cola no debe abrir el overlay de soltar.
-    if (types.includes(QUEUE_DRAG_TYPE)) return false;
     return (
       types.includes("text/uri-list") ||
       types.includes("text/plain") ||
@@ -109,6 +107,8 @@
     const unlistenEngine = startEngineListener();
     // Y con los enlaces que comparten otras apps (solo Android).
     const unlistenShare = startShareListener(onShared);
+    // Aviso de versión nueva: silencioso, sin red no molesta a nadie.
+    void checkForAppUpdate(true);
 
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target;

@@ -1,7 +1,6 @@
 <script lang="ts">
   import type { QueueJob } from "$lib/types";
   import DownloadRow from "$lib/components/DownloadRow.svelte";
-  import { QUEUE_DRAG_TYPE } from "$lib/downloads.svelte";
 
   interface Props {
     jobs: QueueJob[];
@@ -29,6 +28,8 @@
   }: Props = $props();
 
   let dragId = $state<number | null>(null);
+  let dragOverId = $state<number | null>(null);
+  let listEl = $state<HTMLElement | null>(null);
 
   let active = $derived(
     jobs.filter((j) => j.status !== "done" && j.status !== "error" && j.status !== "cancelled")
@@ -36,39 +37,73 @@
   );
   let finished = $derived(jobs.length - active);
 
-  function handleDragStart(id: number, e: DragEvent) {
-    dragId = id;
-    if (e.dataTransfer) {
-      e.dataTransfer.effectAllowed = "move";
-      e.dataTransfer.setData("text/plain", String(id));
-      // Marca interna: el arrastre global de enlaces la excluye para no
-      // confundir un reordenamiento con un enlace soltado.
-      e.dataTransfer.setData(QUEUE_DRAG_TYPE, String(id));
-    }
+  /** Ids de los pendientes, en el orden que ve el usuario. */
+  function queuedIds(): number[] {
+    return jobs.filter((j) => j.status === "queued").map((j) => j.id);
   }
 
-  function handleDragOver(id: number, e: DragEvent) {
-    if (dragId === null || dragId === id) return;
-    e.preventDefault();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
-  }
-
-  function handleDrop(targetId: number) {
-    const sourceId = dragId;
-    dragId = null;
-    if (sourceId === null || sourceId === targetId) return;
-
-    const order = jobs.filter((j) => j.status === "queued").map((j) => j.id);
+  function move(sourceId: number, targetId: number) {
+    const order = queuedIds();
     const from = order.indexOf(sourceId);
     const to = order.indexOf(targetId);
-    if (from === -1 || to === -1) return;
-
+    if (from === -1 || to === -1 || from === to) return;
     order.splice(to, 0, ...order.splice(from, 1));
     onReorder(order);
   }
 
-  function handleDragEnd() {
+  /**
+   * Empieza el reordenamiento con el puntero.
+   *
+   * Se usa Pointer Events en vez de arrastre HTML5 porque en una pantalla
+   * táctil `dragstart` no existe: con HTML5 el reordenamiento solo funcionaba
+   * con ratón. La captura del puntero mantiene los eventos en el asa aunque el
+   * dedo salga de la fila.
+   */
+  function handleReorderStart(id: number, event: PointerEvent) {
+    if (event.button !== 0 || !queuedIds().includes(id)) return;
+    event.preventDefault();
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+    dragId = id;
+    dragOverId = id;
+  }
+
+  function handleReorderMove(event: PointerEvent) {
+    if (dragId === null || !listEl) return;
+    let closest: number | null = null;
+    let closestDistance = Number.POSITIVE_INFINITY;
+    const queued = queuedIds();
+    for (const row of listEl.querySelectorAll<HTMLElement>("[data-job-id]")) {
+      const id = Number(row.dataset.jobId);
+      if (!queued.includes(id)) continue;
+      const box = row.getBoundingClientRect();
+      const distance = Math.abs(event.clientY - (box.top + box.height / 2));
+      if (distance < closestDistance) {
+        closestDistance = distance;
+        closest = id;
+      }
+    }
+    if (closest !== null) dragOverId = closest;
+  }
+
+  function handleReorderEnd(event: PointerEvent) {
+    const source = dragId;
+    const target = dragOverId;
     dragId = null;
+    dragOverId = null;
+    if (source === null || target === null) return;
+    if ((event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) {
+      (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
+    }
+    move(source, target);
+  }
+
+  /** Alternativa con teclado: flechas arriba/abajo sobre el asa. */
+  function handleReorderKey(id: number, direction: -1 | 1) {
+    const order = queuedIds();
+    const from = order.indexOf(id);
+    const to = from + direction;
+    if (from === -1 || to < 0 || to >= order.length) return;
+    move(id, order[to]);
   }
 </script>
 
@@ -124,21 +159,22 @@
       </p>
     </div>
   {:else}
-    <div class="space-y-2" role="list">
+    <div class="space-y-2" role="list" bind:this={listEl}>
       {#each jobs as job (job.id)}
         <DownloadRow
           {job}
           reorderable={job.status === "queued"}
           dragging={dragId === job.id}
+          dragOver={dragOverId === job.id && dragId !== null && dragId !== job.id}
           {onPause}
           {onResume}
           {onCancel}
           {onRetry}
           {onReveal}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDrop={handleDrop}
-          onDragEnd={handleDragEnd}
+          onReorderStart={handleReorderStart}
+          onReorderMove={handleReorderMove}
+          onReorderEnd={handleReorderEnd}
+          onReorderKey={handleReorderKey}
         />
       {/each}
     </div>

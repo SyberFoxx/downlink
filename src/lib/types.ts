@@ -178,6 +178,13 @@ export interface UpdateCheck {
   updateAvailable: boolean;
 }
 
+/** Aviso de versión nueva de la app; enlaza a la release, no descarga nada. */
+export interface AppUpdate {
+  version: string;
+  url: string;
+  notes: string;
+}
+
 export type EngineUpdatePhase =
   | "checking"
   | "downloading"
