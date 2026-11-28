@@ -543,8 +543,9 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   script ya es reanudable por `stamps`), compila con `tauri android build --apk`
   y sube el artefacto `instaladores-Android`. Firma solo si existen los secretos
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y
-  `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar** (no instala
-  encima de uno firmado).
+  `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar**, el job lo
+  detecta por el nombre (`…-unsigned.apk`) y **no sube el artefacto**: un APK
+  sin firma no se puede instalar.
 - Job **release** (solo con tag, `permissions: contents: write`, `needs:
   [bundle, android]`): junta los artefactos con `download-artifact` y crea la
   release subiendo los ficheros (`gh release create <tag> "${assets[@]}"`, con
