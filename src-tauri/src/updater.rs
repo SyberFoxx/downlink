@@ -744,9 +744,14 @@ fn extract_from_zip<R: Read + Seek>(
         let mut entry = archive
             .by_index(index)
             .map_err(|e| format!("Entrada ilegible en el .zip de ffmpeg: {e}"))?;
-        let name = Path::new(entry.name())
+        // El nombre viene del archivo descargado: `enclosed_name` rechaza rutas
+        // absolutas y entradas con `..`, así que no puede escribir fuera.
+        let Some(secure) = entry.enclosed_name() else {
+            continue;
+        };
+        let name = secure
             .file_name()
-            .and_then(|n| n.to_str())
+            .and_then(|nombre| nombre.to_str())
             .unwrap_or_default()
             .to_string();
         let Some(target) = binary_target(&name, out_ffmpeg, out_ffprobe) else {
@@ -1447,6 +1452,28 @@ cccc3333 *yt-dlp.exe\n";
 
         assert_eq!(std::fs::read(&out_ffmpeg).unwrap(), b"soy-ffmpeg");
         assert_eq!(std::fs::read(&out_ffprobe).unwrap(), b"soy-ffprobe");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// El .zip viene de internet: una entrada con `..` no puede escribir fuera
+    /// de la carpeta destino ni colarse como si fuera un binario.
+    #[test]
+    fn no_extrae_entradas_que_se_escapan_de_la_carpeta() {
+        let dir = unique_tmp_dir("zip-escape");
+        let zip_path = dir.join("ffmpeg.zip");
+        {
+            let mut writer = zip::ZipWriter::new(StdFile::create(&zip_path).unwrap());
+            let opts = zip::write::SimpleFileOptions::default();
+            writer.start_file("../../ffmpeg", opts).unwrap();
+            writer.write_all(b"malicioso").unwrap();
+            writer.finish().unwrap();
+        }
+
+        let out_ffmpeg = dir.join("ffmpeg.download");
+        let out_ffprobe = dir.join("ffprobe.download");
+        extract_from_zip(StdFile::open(&zip_path).unwrap(), &out_ffmpeg, &out_ffprobe).unwrap();
+
+        assert!(!out_ffmpeg.exists(), "se extrajo una entrada con ..");
         let _ = std::fs::remove_dir_all(&dir);
     }
 
