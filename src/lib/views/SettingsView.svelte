@@ -707,6 +707,8 @@
             </button>
             {#if appUpdate.error}
               <span class="text-[11px] text-danger">{appUpdate.error}</span>
+            {:else if appUpdate.upToDate}
+              <span class="text-[11px] text-ok">Estás al día</span>
             {/if}
           </div>
         {/if}
