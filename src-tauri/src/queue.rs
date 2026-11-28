@@ -676,7 +676,7 @@ impl Queue {
     /// con ffmpeg: el vídeo se copia y solo se re-codifica el audio. Ante
     /// cualquier fallo se devuelve la ruta original: mejor una descarga sin el
     /// ajuste que una descarga perdida.
-    async fn apply_audio_filters(&self, id: u64, path: String) -> Option<String> {
+    async fn apply_audio_filters(&self, id: u64, path: String, merged: bool) -> Option<String> {
         let options = {
             let inner = self.inner.lock().await;
             inner
@@ -688,7 +688,7 @@ impl Queue {
         let Some(options) = options else {
             return Some(path);
         };
-        if !options.needs_audio_reencode() {
+        if !crate::ytdlp::needs_filter_pass(&options, merged) {
             return Some(path);
         }
         let Some((ffmpeg, _)) = crate::engine::ffmpeg() else {
@@ -771,7 +771,7 @@ impl Queue {
             // Un sitio que entrega audio y vídeo en un solo archivo no pasa por
             // el merge, así que el filtro de volumen nunca se aplicó.
             let final_path = match final_path {
-                Some(path) if !merged => self.apply_audio_filters(id, path).await,
+                Some(path) if !merged => self.apply_audio_filters(id, path, merged).await,
                 otro => otro,
             };
             // En Android, tras publicar, se limpian los acompañantes (subtítulos

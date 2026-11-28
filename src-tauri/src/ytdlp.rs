@@ -354,6 +354,15 @@ fn video_format(height: Option<u32>, container: Option<&str>) -> String {
     }
 }
 
+/// ¿Hay que aplicar los filtros de audio después de la descarga?
+///
+/// Solo cuando el modo es vídeo, hay filtros y yt-dlp **no** mezcló nada. En
+/// modo audio el filtro lo aplica `ExtractAudio`, así que repetirlo aquí
+/// duplicaría la ganancia; y si hubo merge, ya se aplicó en el Merger.
+pub(crate) fn needs_filter_pass(options: &DownloadOptions, merged: bool) -> bool {
+    options.mode == MediaMode::Video && !merged && options.needs_audio_reencode()
+}
+
 /// Argumentos de ffmpeg para aplicar los filtros de audio a un archivo que ya
 /// está completo.
 ///
@@ -1541,6 +1550,34 @@ mod tests {
             .find(|w| w[0] == "--postprocessor-args")
             .expect("falta --postprocessor-args");
         assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a aac"));
+    }
+
+    #[test]
+    fn el_paso_de_audio_solo_aplica_a_video_sin_merge() {
+        let video_con_volumen = DownloadOptions {
+            mode: MediaMode::Video,
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        assert!(needs_filter_pass(&video_con_volumen, false));
+        // Con merge, el filtro ya se aplicó en el Merger.
+        assert!(!needs_filter_pass(&video_con_volumen, true));
+
+        // En modo audio el filtro lo aplica ExtractAudio: repetirlo aquí
+        // duplicaría la ganancia y re-codificaría dos veces.
+        let audio_con_volumen = DownloadOptions {
+            mode: MediaMode::Audio,
+            audio_format: Some("mp3".into()),
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        assert!(!needs_filter_pass(&audio_con_volumen, false));
+
+        let video_sin_filtros = DownloadOptions {
+            mode: MediaMode::Video,
+            ..Default::default()
+        };
+        assert!(!needs_filter_pass(&video_sin_filtros, false));
     }
 
     /// El paso de ffmpeg para los sitios de archivo único: vídeo copiado y
