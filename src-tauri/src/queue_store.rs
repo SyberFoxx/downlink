@@ -52,11 +52,7 @@ fn save_to(path: &Path, queue: &PersistedQueue) -> Result<(), String> {
 /// Borra la cola guardada (al desactivar la persistencia en Ajustes).
 pub fn clear(app: &AppHandle) -> Result<(), String> {
     let path = queue_path(app)?;
-    match std::fs::remove_file(&path) {
-        Ok(()) => Ok(()),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(()),
-        Err(error) => Err(format!("No se pudo borrar la cola guardada: {error}")),
-    }
+    crate::persist::remove(&path).map_err(|e| format!("No se pudo borrar la cola guardada: {e}"))
 }
 
 #[cfg(test)]
