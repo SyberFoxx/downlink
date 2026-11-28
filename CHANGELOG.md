@@ -24,6 +24,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - El APK incluye **solo arm64-v8a**: las otras ABI no tienen motores con los que funcionar y solo engordaban el archivo
 
 ### Fixed
+- **Todos los temas cumplen contraste WCAG AA en el texto que se lee**: se midió cada par texto/fondo de los 10 temas y se ajustaron solo los tokens de texto (atenuados, acento suave, éxito, aviso y error), moviendo la luminosidad y conservando tono y saturación. Los fondos, bordes y el acento de marca no cambian. En Solarized Light y Gruvbox el texto sobre el botón de acento pasa a ser oscuro: el acento es claro y el blanco no llegaba a 4.5:1
 - **El desenfoque del fondo ya funciona en Android**: se había desactivado por completo en móvil con un `filter: none`; ahora el control de desenfoque hace su trabajo también en el teléfono
 - El desplegable de **calidad** ya no envía la cadena `"null"`: usa un valor centinela para «la mejor calidad», así que la opción elegida es la que realmente se aplica
 - Un **`NoSuchMethodError` al terminar una descarga en Android** cerraba la app: la firma JNI del servicio no coincidía con la del método Kotlin. Las firmas ahora se comprueban y se separan las llamadas con argumentos de las que no los llevan

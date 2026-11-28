@@ -27,6 +27,9 @@ jobs:
       - name: Chequear tipos (svelte-check)
         run: npm run check
 
+      - name: Tests de frontend
+        run: npm test
+
       - name: Build del frontend
         run: npm run build
 
