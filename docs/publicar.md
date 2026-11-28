@@ -71,6 +71,9 @@ encima de uno firmado. Android no acepta una actualización con otra clave.
 - La caché de los motores (`motores-android-<hash>-r28`) se invalida sola cuando
   cambia `scripts/android-engine.sh`. Si el job tarda una hora, es la primera
   ejecución tras ese cambio.
+- Si el APK falla en «Run android-actions/setup-android» con «Failed to find
+  package 'tools'», es que volvió el `packages` por defecto de la acción: tiene
+  que decir `packages: platform-tools`.
 - Para rehacer una release: borrar el tag (`git tag -d v1.0.0 && git push
   origin :refs/tags/v1.0.0`), corregir y volver a taguear. Si la release existe,
   el workflow la actualiza con `gh release upload --clobber`, pero los assets
