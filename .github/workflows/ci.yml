@@ -30,6 +30,61 @@ jobs:
       - name: Build del frontend
         run: npm run build
 
+  android:
+    name: Android (cargo check arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # `generate_context!` lee la carpeta del frontend compilado: sin el build
+      # el chequeo falla por un motivo que no tiene nada que ver con Android.
+      - name: Build del frontend
+        run: npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28
+
+      # El código bajo `cfg(target_os = "android")` no se compilaba en ningún
+      # sitio más que en la máquina que fabricaba el APK. Este paso lo compila
+      # en cada push, con el compilador de C del NDK para las dependencias
+      # nativas (ring, p. ej.). No enlaza: es `cargo check`.
+      - name: Comprobar el código de Android
+        working-directory: src-tauri
+        env:
+          CC_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+          AR_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+          RANLIB_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib
+        run: cargo check --target aarch64-linux-android
+
+  seguridad:
+    name: Auditoría de dependencias (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
   rust:
     name: Rust (fmt + clippy) — ${{ matrix.os }}
     runs-on: ${{ matrix.os }}

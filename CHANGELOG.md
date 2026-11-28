@@ -13,11 +13,15 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Elección de fondo de pantalla y cookies en Android**: se eligen desde la galería/el gestor de archivos (SAF) y se copian al almacenamiento privado de la app, porque el permiso de origen es temporal
 - Sección **«Acerca de»** en Ajustes, con guía rápida, versión y enlaces al repositorio y a la documentación
 - **APK de publicación firmado** con su propio almacén de claves
+- **El APK se publica en cada release**: el CI compila los motores arm64 (yt-dlp, ffmpeg, CPython, quickjs) con caché por hash del script, arma el APK y lo sube junto a los instaladores de escritorio. Si están los secretos del almacén de claves sale **firmado**; si no, sale sin firmar y el aviso lo dice
+- **El código de Android se compila en cada push**: job nuevo que corre `cargo check --target aarch64-linux-android` con el NDK. Hasta ahora ese código solo se compilaba en la máquina que fabricaba el APK, y ahí es donde nació el último fallo de JNI
+- **Auditoría de dependencias de Rust** en el CI (RustSec)
 
 ### Changed
 - **Un solo README con banner**: el banner del proyecto abre el README en inglés y en español, y el logotipo pasa a leerse de `static/brand/icon.svg` (fuente única, también en la interfaz)
 - El logotipo de la interfaz carga el SVG de marca en vez de duplicarlo dentro del componente
 - Los presets de paleta de Apariencia van en **una sola rejilla**, sin el hueco vacío que se veía en pantalla estrecha
+- El APK incluye **solo arm64-v8a**: las otras ABI no tienen motores con los que funcionar y solo engordaban el archivo
 
 ### Fixed
 - **El desenfoque del fondo ya funciona en Android**: se había desactivado por completo en móvil con un `filter: none`; ahora el control de desenfoque hace su trabajo también en el teléfono
