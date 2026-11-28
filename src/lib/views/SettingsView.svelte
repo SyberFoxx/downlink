@@ -235,7 +235,7 @@
 
 <div class="mx-auto max-w-2xl px-10 py-12">
   <header class="mb-8">
-    <h1 class="text-lg font-semibold tracking-tight text-ink">Ajustes</h1>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink">Ajustes</h1>
     <p class="mt-1 text-sm text-ink-muted">
       Configuración del motor de descargas
     </p>
