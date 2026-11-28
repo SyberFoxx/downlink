@@ -19,7 +19,12 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - El logotipo de la interfaz carga el SVG de marca en vez de duplicarlo dentro del componente
 - Los presets de paleta de Apariencia van en **una sola rejilla**, sin el hueco vacío que se veía en pantalla estrecha
 
+### Changed
+- El audio de un vídeo con **volumen o normalización** se guarda a **192 kbps** (o **160 kbps Opus** en WEBM) en vez del AAC por defecto de ffmpeg, que rondaba los 128 kbps
+
 ### Fixed
+- **Ajustar el volumen ya no castiga la imagen**: la app re-codificaba el vídeo entero —con los valores por defecto de ffmpeg— solo para tocar el audio. Ahora el ajuste se aplica al unir vídeo y audio **copiando el stream de vídeo**: la imagen sale bit a bit igual a la descargada y solo se re-codifica el sonido. En una prueba con el mismo archivo, la imagen copiada da PSNR infinito (idéntica) contra 44 dB del re-codificado anterior
+- **Subir los decibelios ya no satura el audio**: la ganancia se aplicaba sin margen, así que cualquier subida sobre un audio normalizado (picos cerca de 0 dBFS) recortaba la onda y sonaba saturado. Ahora va seguida de un **limitador** (`alimiter`) que deja el pico en −0,45 dBFS: se oye más fuerte y limpio, sin recorte
 - **El desenfoque del fondo ya funciona en Android**: se había desactivado por completo en móvil con un `filter: none`; ahora el control de desenfoque hace su trabajo también en el teléfono
 - El desplegable de **calidad** ya no envía la cadena `"null"`: usa un valor centinela para «la mejor calidad», así que la opción elegida es la que realmente se aplica
 - Un **`NoSuchMethodError` al terminar una descarga en Android** cerraba la app: la firma JNI del servicio no coincidía con la del método Kotlin. Las firmas ahora se comprueban y se separan las llamadas con argumentos de las que no los llevan

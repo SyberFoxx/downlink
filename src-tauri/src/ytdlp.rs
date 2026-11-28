@@ -263,7 +263,12 @@ impl DownloadOptions {
         if let Some(db) = self.volume_db
             && db.abs() > f64::EPSILON
         {
+            // La ganancia sola recorta los picos: el audio de origen ya llega
+            // cerca de 0 dBFS, así que sumarle decibelios pasa de escala y el
+            // recorte suena a saturación. El limitador deja el pico en -0.45
+            // dBFS y `level=0` mantiene la ganancia pedida sin re-normalizar.
             parts.push(format!("volume={db}dB"));
+            parts.push("alimiter=limit=0.95:level=0".to_string());
         }
         if self.normalize_audio {
             parts.push(NORMALIZE_FILTER.to_string());
@@ -348,6 +353,17 @@ fn video_format(height: Option<u32>, container: Option<&str>) -> String {
     }
 }
 
+/// Códec y bitrate del audio cuando hay que re-codificarlo.
+///
+/// WEBM solo admite Opus/Vorbis; MP4 y MKV van con AAC, que es lo que espera
+/// cualquier reproductor.
+fn audio_target(container: Option<&str>) -> (&'static str, &'static str) {
+    match container {
+        Some("webm") => ("libopus", "160k"),
+        _ => ("aac", "192k"),
+    }
+}
+
 /// Argumentos completos de descarga (comunes + opciones del usuario).
 pub fn build_download_args(
     settings: &Settings,
@@ -429,11 +445,22 @@ pub fn build_download_args(
             }
 
             if options.needs_audio_reencode() {
-                // Los filtros de audio requieren re-codificar: el merge usa copia de streams.
-                args.push("--recode-video".into());
-                args.push(container.unwrap_or("mp4").to_string());
+                // Los filtros se aplican al unir vídeo y audio, que es donde
+                // yt-dlp ya escribe el archivo final. `-c:v copy` deja la
+                // imagen bit a bit igual a la descargada y `-c:a` (después del
+                // `-c copy` interno del Merger, así que gana) re-codifica solo
+                // el audio con un bitrate decente. Antes se usaba
+                // `--recode-video`, que re-codificaba el vídeo entero con los
+                // valores por defecto de ffmpeg solo para tocar el audio.
+                if let Some(container) = container {
+                    args.push("--merge-output-format".into());
+                    args.push(container.to_string());
+                }
+                let (codec, bitrate) = audio_target(container);
                 args.push("--postprocessor-args".into());
-                args.push(format!("VideoConvertor+ffmpeg:-af {filters}"));
+                args.push(format!(
+                    "Merger+ffmpeg:-c:v copy -c:a {codec} -b:a {bitrate} -af {filters}"
+                ));
             } else if let Some(container) = container {
                 args.push("--merge-output-format".into());
                 args.push(container.to_string());
@@ -1347,7 +1374,9 @@ mod tests {
             .windows(2)
             .find(|w| w[0] == "--postprocessor-args")
             .expect("falta --postprocessor-args");
-        assert!(ppa[1].starts_with("ExtractAudio+ffmpeg:-af volume=6dB,loudnorm"));
+        assert!(ppa[1].starts_with(
+            "ExtractAudio+ffmpeg:-af volume=6dB,alimiter=limit=0.95:level=0,loudnorm"
+        ));
     }
 
     #[test]
@@ -1387,7 +1416,7 @@ mod tests {
     }
 
     #[test]
-    fn video_con_volumen_re_codifica() {
+    fn video_con_volumen_copia_el_video() {
         let options = DownloadOptions {
             mode: MediaMode::Video,
             video_height: Some(720),
@@ -1397,12 +1426,75 @@ mod tests {
         };
         let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
 
-        assert!(args.windows(2).any(|w| w == ["--recode-video", "mp4"]));
+        // El vídeo se copia y solo se re-codifica el audio, con limitador para
+        // que la ganancia no recorte. `--recode-video` re-codificaba la imagen
+        // entera con los valores por defecto de ffmpeg.
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with(
+            "Merger+ffmpeg:-c:v copy -c:a aac -b:a 192k -af volume=3dB,alimiter=limit=0.95:level=0"
+        ));
         assert!(
-            args.iter()
-                .any(|a| a.starts_with("VideoConvertor+ffmpeg:-af volume=3"))
+            args.windows(2)
+                .any(|w| w == ["--merge-output-format", "mp4"])
         );
+        assert!(!args.iter().any(|a| a == "--recode-video"));
+    }
+
+    #[test]
+    fn video_sin_filtros_no_toca_el_audio() {
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            video_height: Some(1080),
+            container: Some("mp4".into()),
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
+        assert!(!args.iter().any(|a| a == "--postprocessor-args"));
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--merge-output-format", "mp4"])
+        );
+    }
+
+    #[test]
+    fn webm_re_codifica_el_audio_en_opus() {
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            container: Some("webm".into()),
+            normalize_audio: true,
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a libopus -b:a 160k -af loudnorm"));
+    }
+
+    #[test]
+    fn mp4_sin_contenedor_elegido_no_fuerza_mp4() {
+        // Sin contenedor, yt-dlp elige el suyo (MKV para lo mejor de cada
+        // sitio); forzar MP4 obligaría a convertir códecs.
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            volume_db: Some(2.0),
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
         assert!(!args.iter().any(|a| a == "--merge-output-format"));
+        assert!(!args.iter().any(|a| a == "--recode-video"));
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a aac"));
     }
 
     #[test]
