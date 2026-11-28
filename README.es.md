@@ -356,7 +356,7 @@ downlink/
 - [x] Arreglos en Windows: detección de navegadores, sin ventanas de CMD y runtime JS automático (v0.10.2)
 - [x] Progreso de descarga de los motores visible desde cualquier vista y guía de cookies por navegador en la documentación (v0.10.3)
 
-### v1.0 — Android 📱
+### v1.0 — Android y acabado ✅
 - [x] Port a Tauri 2 móvil (arm64)
 - [x] Interfaz adaptada a móvil (navegación inferior, áreas seguras, objetivos táctiles)
 - [x] yt-dlp, ffmpeg, ffprobe, Python y QuickJS empaquetados dentro del APK (arm64)
@@ -364,6 +364,12 @@ downlink/
 - [x] Descargas en segundo plano con un servicio en primer plano (sobreviven a apagar la pantalla)
 - [x] Fondo de pantalla y cookies elegidos desde la galería/SAF, copiados al almacenamiento privado
 - [x] APK de publicación firmado con su propio almacén de claves
+- [x] Aviso de versión nueva comparando con la última release de GitHub (aviso emergente y fila en **Acerca de**)
+- [x] Guardado atómico de cola, historial y ajustes: un cierre a mitad de escritura ya no los trunca
+- [x] Cambiar el volumen ya no re-codifica el vídeo y el limitador evita el recorte; el audio se guarda a 192 kbps AAC / 160 kbps Opus
+- [x] Reordenar la cola con Pointer Events, así funciona en pantalla táctil
+- [x] Todos los temas cumplen contraste WCAG AA en el texto (primeros tests de frontend, con Vitest)
+- [x] El CI compila el código de Android en cada push, audita las dependencias de Rust y publica el APK en cada release
 
 Plan detallado (bloqueantes, adaptaciones y fases): **[docs/android-v1.md](docs/android-v1.md)**.
 

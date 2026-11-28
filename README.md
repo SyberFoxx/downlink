@@ -356,7 +356,7 @@ downlink/
 - [x] Windows fixes: browser detection, no CMD windows and automatic JS runtime (v0.10.2)
 - [x] Engine download progress visible from any view, and a cookies guide per browser in the docs (v0.10.3)
 
-### v1.0 — Android 📱
+### v1.0 — Android and polish ✅
 - [x] Port to Tauri 2 mobile (arm64)
 - [x] Mobile-adapted interface (bottom navigation, safe areas, touch targets)
 - [x] yt-dlp, ffmpeg, ffprobe, Python and QuickJS packaged inside the APK (arm64)
@@ -364,6 +364,12 @@ downlink/
 - [x] Background downloads via a foreground service (survives the screen turning off)
 - [x] Wallpaper and cookies picked from the gallery/SAF, copied to private storage
 - [x] Signed release APK with its own keystore
+- [x] In-app update check against the latest GitHub release (toast and **About** row)
+- [x] Atomic saves for queue, history and settings: a kill mid-write no longer truncates them
+- [x] Volume changes no longer re-encode the video, and the limiter stops clipping; audio saved at 192 kbps AAC / 160 kbps Opus
+- [x] Queue reordering with Pointer Events, so it works on a touch screen
+- [x] Every theme passes WCAG AA contrast for text (first frontend tests, with Vitest)
+- [x] CI compiles the Android code on every push, audits Rust dependencies and publishes the APK with each release
 
 Detailed plan (blockers, adaptations and phases): **[docs/android-v1.md](docs/android-v1.md)**.
 
