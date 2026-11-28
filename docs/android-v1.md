@@ -21,7 +21,7 @@ fases. Las referencias son del árbol en v0.10.0 (`archivo:línea`).
 | | |
 |---|---|
 | **Bloqueantes** | Ejecutar el motor (W^X: **resuelto**; empaquetado y funcionando), acceso al almacenamiento (galería **resuelto**) |
-| **A adaptar** | CI de Android (pendiente); resto de la UI táctil **hecho** |
+| **A adaptar** | CI de Android **hecho**; resto de la UI táctil **hecho** |
 | **Ya preparado** | Tokens de tema, cola/historial/persistencia, TLS rustls, plugins, iconos Android, frontend estático, andamiaje Android, *share intent* |
 
 La buena noticia: la app está bien separada. **El sistema de temas, el estado y
@@ -327,8 +327,11 @@ navegador real a 390×844.
       y puente JNI hasta `SharedLink` (ver 2.7). El enlace viaja en `EXTRA_TEXT`
       —`EXTRA_HTML_TEXT` no hace falta— y `MainActivity` lo lee en `onCreate` y en
       `onNewIntent`.
-- [ ] Permisos que faltan para lo que viene: `FOREGROUND_SERVICE` y
-      `POST_NOTIFICATIONS` (fase E). `INTERNET` ya lo declara la plantilla.
+- [x] Permisos que faltan para lo que viene: `FOREGROUND_SERVICE`,
+      `FOREGROUND_SERVICE_DATA_SYNC` y `POST_NOTIFICATIONS` (fase E; los dos
+      primeros están en `AndroidManifest.xml` y el tercero lo declara el plugin
+      de notificaciones al fusionar el manifiesto). `INTERNET` ya lo declara la
+      plantilla.
 - [ ] Capability de móvil (`mobile-schema`).
 - [ ] Configuración de ventana condicional (`tauri.conf.json:18-19`).
 - [ ] Job de CI para APK/AAB.
@@ -353,9 +356,12 @@ navegador real a 390×844.
 - [x] Ajustes en Android: las filas de «comprobar/actualizar» y los interruptores de
       descarga automática cuentan que ffmpeg y el runtime JS vienen con la app, y que
       solo yt-dlp se pone al día solo.
-- [ ] App Bundle/`abiFilters`: no servir las tres arquitecturas al mismo teléfono.
-- [ ] CI: `cargo check --target aarch64-linux-android` y la construcción de los
-      motores, o el código `#[cfg(target_os = "android")]` no se compila nunca.
+- [x] App Bundle/`abiFilters`: `abiFilters += "arm64-v8a"`, así el APK no carga
+      las otras ABI, que no tienen motores con los que funcionar.
+- [x] CI: `cargo check --target aarch64-linux-android` en cada push (job
+      `Android` de `ci.yml`, con el NDK r28). Los motores no se compilan en cada
+      push: el APK los construye el job `APK — Android arm64` de `release.yml`,
+      con caché por hash del script.
 - [ ] Verificar el `spawn` real en dispositivo (`ytdlp.rs:730`, `queue.rs:381`).
 
 ### Fase D — Almacenamiento y salida
@@ -405,13 +411,24 @@ al terminar la descarga (`queue.rs::cleanup_companions`), así que no se acumula
       la primera descarga y se retira cuando no queda ninguna (`queue.rs::sync_foreground`,
       que resume la cola en `foreground_summary`). Así la descarga sobrevive a
       que la app pierda el foco o se apague la pantalla.
-- [ ] Revisar la cola persistente ante el matado de proceso por el sistema.
+- [x] Revisar la cola persistente ante el matado de proceso por el sistema: la
+      cola, el historial y los ajustes ya se escriben con `persist::write`, que
+      deja el contenido entero en un temporal y recién entonces lo renombra
+      sobre el destino (única operación atómica en Android). Si el sistema mata
+      la app a mitad del guardado, queda la versión anterior completa en vez de
+      un JSON truncado que `load` descartaba; el temporal huérfano se pisa en el
+      guardado siguiente.
 
 ### Fase F — Firma y publicación
 
 - [x] Firma con almacén propio (`downlink-release.keystore`), `versionCode`/`versionName`
       y minSdk 24.
-- [ ] APK/AAB en `release.yml` (que el CI construya el APK en cada versión).
+- [x] APK/AAB en `release.yml`: el job `APK — Android arm64` construye los
+      motores, compila el APK y lo sube como artefacto; el job de release lo
+      publica junto a los instaladores de escritorio. Firma con
+      `ANDROID_KEYSTORE_BASE64` y sus contraseñas si están en los secretos del
+      repositorio; sin ellos el APK sale **sin firmar** (sirve para probar, no
+      para actualizar una instalación existente).
 
 ---
 

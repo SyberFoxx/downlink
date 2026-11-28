@@ -101,6 +101,7 @@ npm run tauri dev
 
 # Chequeos (ejecútalos antes de commitear)
 npm run check                                  # svelte-check (tipos)
+npm test                                       # tests de frontend (Vitest)
 npm run build                                  # build del frontend
 cd src-tauri && cargo fmt --all                # formatea
 cd src-tauri && cargo clippy --all-targets -- -D warnings   # lints (deben estar limpios)
@@ -342,6 +343,10 @@ La interfaz **no usa colores de Tailwind directamente**: usa *tokens* semántico
 - **Al programar usa siempre los tokens**, nunca `gray-*`/`violet-*`/`red-*`… Si
   necesitas un color nuevo, añade el token en los tres sitios: `themes.ts`
   (`ThemeTokens` + `TOKEN_VARS`), el `@theme inline` de `app.css` y los 10 temas.
+- **Contraste medido, no a ojo**: `src/lib/themes.contraste.test.ts` audita cada
+  tema contra WCAG AA (4.5:1 en el texto legible; 3:1 en `inkFaint`, reservado a
+  deshabilitados y notas). Si tocás un token de texto, `npm test` lo verifica.
+  El documento maestro vive en `design-system/downlink/MASTER.md`.
 - `themes.ts` es el **catálogo** (10 temas, cada uno con su `appearance` dark/light y
   sus tokens). Añadir un tema es añadir un objeto a `THEMES`.
 - `theme.svelte.ts` es el **estado reactivo**: carga los ajustes, sigue el modo
@@ -454,7 +459,20 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 1. **El merge de yt-dlp usa `-c copy`** → no acepta filtros de audio (`-af`). Por eso:
    - Audio: filtros vía `--postprocessor-args "ExtractAudio+ffmpeg:-af …"`.
-   - Video: filtros obligan a `--recode-video <cont> --postprocessor-args "VideoConvertor+ffmpeg:-af …"` (re-codifica; se avisa en la UI).
+   - Video: los filtros se aplican en el **Merger**:
+     `Merger+ffmpeg:-c:v copy -c:a aac -b:a 192k -af …`. Las opciones de
+     `--postprocessor-args` se añaden **después** de las del postprocesador
+     (`FFmpegPostProcessor.real_run_ffmpeg`), así que `-c:a` gana al `-c copy`
+     interno y el vídeo se copia bit a bit. **No vuelvas a `--recode-video`**:
+     ese postprocesador arma ffmpeg **sin `-c copy`** y re-codifica el vídeo
+     entero con sus valores por defecto (libx264 CRF 23) solo para tocar el
+     audio.
+   - **Sitios de archivo único** (audio y vídeo juntos, sin merge): la cola
+     aplica el filtro después con ffmpeg (`ytdlp::audio_filter_pass_args`),
+     copiando el vídeo. Si ffmpeg falla, se conserva el archivo original.
+   - La ganancia de volumen va seguida de `alimiter=limit=0.95:level=0`:
+     `volume=+XdB` a pelo recorta los picos (audio normalizado cerca de 0 dBFS)
+     y eso suena a saturación.
 2. **MP4 poco compatible por defecto** (yt-dlp puede elegir AV1+Opus): con contenedor MP4 se fuerza `-S vcodec:h264,acodec:aac`.
 3. **«Original (sin recomprimir)» + filtros** es imposible (los filtros exigen re-codificar): el backend fuerza `m4a` y la UI desactiva el control de volumen para ese caso.
 4. **`volume=0` no debe generar filtro** (evita re-codificar de más).
@@ -500,35 +518,40 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 ## CI
 
-`.github/workflows/ci.yml` — dos jobs en push/PR a `main`:
+`.github/workflows/ci.yml` — cuatro jobs en push/PR a `main`/`master`:
+
 - **frontend** (ubuntu): `npm ci` → `npm run check` → `npm run build`.
-- **rust** (ubuntu + windows, matriz): `cargo fmt --check` → `cargo clippy -D warnings` → `cargo test` → `cargo check`.
-
-El código `#[cfg(target_os = "android")]` **no lo ve el CI de escritorio**: para
-comprobarlo hace falta el target del NDK:
-
-```sh
-cargo check --target aarch64-linux-android
-```
+- **android** (ubuntu): `npm ci` → `npm run build` → `cargo check --target
+  aarch64-linux-android` con el NDK r28. Es el único sitio donde el código
+  `#[cfg(target_os = "android")]` se compila además del build del APK.
+- **seguridad** (ubuntu): RustSec sobre `Cargo.lock`.
+- **rust** (ubuntu + windows, matriz): `cargo fmt --check` → `cargo clippy -D
+  warnings` → `cargo test` → `cargo check`.
 
 Verifica el CI con: `gh run watch <run-id> --exit-status`.
 
 `.github/workflows/release.yml` — empaquetado y publicación:
 
 - Se dispara al etiquetar `v*` (o a mano con `workflow_dispatch`, que solo sube
-  los artefactos sin publicar — sirve para probar el workflow).
+  los artefactos sin publicar — sirve para probar el workflow, incluido el APK).
 - Job **bundle** (matriz ubuntu + windows): `npm run tauri build -- --bundles …`
   → `.deb`, `.rpm` y AppImage en Linux; `.msi` y NSIS en Windows. En Linux
   instala además `libfuse2` y `patchelf` (necesarios para el AppImage). Los
   binarios se suben como artefactos.
-- Job **release** (solo con tag, `permissions: contents: write`): junta los
-  artefactos con `download-artifact` y crea la release subiendo los ficheros
-  (`gh release create <tag> "${assets[@]}"`, con los nombres sacados de
-  `find dist -type f`; o `gh release upload --clobber` si la release ya existe).
-  **Ojo**: los artefactos llegan con la subcarpeta de cada plataforma
-  (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande a
-  directorios y `gh` falla con «read dist/rpm: is a directory».
-- **Pendiente (v1.0)**: construir el APK arm64 en el workflow.
+- Job **android** (ubuntu): instala JDK 17 + SDK + NDK r28, construye los
+  motores con `scripts/android-engine.sh` (cacheado por hash del script; el
+  script ya es reanudable por `stamps`), compila con `tauri android build --apk`
+  y sube el artefacto `instaladores-Android`. Firma solo si existen los secretos
+  `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y
+  `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar** (no instala
+  encima de uno firmado).
+- Job **release** (solo con tag, `permissions: contents: write`, `needs:
+  [bundle, android]`): junta los artefactos con `download-artifact` y crea la
+  release subiendo los ficheros (`gh release create <tag> "${assets[@]}"`, con
+  los nombres sacados de `find dist -type f`; o `gh release upload --clobber` si
+  la release ya existe). **Ojo**: los artefactos llegan con la subcarpeta de cada
+  plataforma (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande
+  a directorios y `gh` falla con «read dist/rpm: is a directory».
 
 ## Estado y roadmap
 
@@ -549,13 +572,13 @@ Resumen:
 - **v0.9** ✅ — carpeta configurable, SponsorBlock, cola persistente, notificaciones, bandeja, reintentar, toasts, pegado global y marca propia.
 - **v0.10** ✅ — instaladores deb/rpm/AppImage y MSI/NSIS publicados en GitHub Releases por el workflow `release.yml`.
 - **v1.0** 🚧 — **Android (arm64)**: funcional en dispositivo (motores empaquetados, galería,
-  servicio en primer plano, *pickers*, APK firmado). Queda el CI de Android y el pulido que
-  salga de probar en el teléfono. Ver `docs/android-v1.md`.
+  servicio en primer plano, *pickers*, APK firmado, CI de Android y APK publicado en cada
+  release). Queda el pulido que salga de probar en el teléfono. Ver `docs/android-v1.md`.
 
 ## Al terminar un cambio
 
 1. `cargo fmt` + `clippy -D warnings` + `cargo test` limpios.
-2. `npm run check` y `npm run build` sin errores.
+2. `npm run check`, `npm test` y `npm run build` sin errores.
 3. Si toca código `#[cfg(target_os = "android")]`, `cargo check --target aarch64-linux-android`.
 4. Actualiza `CHANGELOG.md` si es un cambio visible para el usuario.
 5. Si toca arquitectura/comandos/convenciones, **actualiza este `AGENTS.md`**.

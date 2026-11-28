@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Sin filtro de rama: un PR apilado sobre otra rama también tiene que correr
+  # los chequeos, o la cadena se mergea sin CI.
   pull_request:
-    branches: [main]
 
 env:
   CARGO_TERM_COLOR: always
@@ -27,8 +28,79 @@ jobs:
       - name: Chequear tipos (svelte-check)
         run: npm run check
 
+      - name: Tests de frontend
+        run: npm test
+
       - name: Build del frontend
         run: npm run build
+
+  android:
+    name: Android (cargo check arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # `generate_context!` lee la carpeta del frontend compilado: sin el build
+      # el chequeo falla por un motivo que no tiene nada que ver con Android.
+      - name: Build del frontend
+        run: npm run build
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+          key: android
+
+      - uses: nttld/setup-ndk@v1
+        id: ndk
+        with:
+          ndk-version: r28
+
+      # El código bajo `cfg(target_os = "android")` no se compilaba en ningún
+      # sitio más que en la máquina que fabricaba el APK. Este paso lo compila
+      # en cada push, con el compilador de C del NDK para las dependencias
+      # nativas (ring, p. ej.). No enlaza: es `cargo check`.
+      - name: Comprobar el código de Android
+        working-directory: src-tauri
+        env:
+          CC_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android24-clang
+          AR_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ar
+          RANLIB_aarch64_linux_android: ${{ steps.ndk.outputs.ndk-path }}/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-ranlib
+        run: cargo check --target aarch64-linux-android
+
+  seguridad:
+    name: Auditoría de dependencias (Rust)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          # El `Cargo.lock` vive en `src-tauri/`, no en la raíz del repo.
+          working-directory: src-tauri
+          # Trinquete: solo se ignoran los avisos que vienen de crates
+          # transitivos del stack de Tauri/GTK y de reqwest, que este repo no
+          # puede actualizar por su cuenta. Si aparece un aviso NUEVO (propio o
+          # transitivo), el job falla y hay que mirarlo.
+          #   - glib / zvariant / zbus_names (GTK, Linux): 2024-0429, 2026-0370,
+          #     2026-0371, 2026-0372
+          #   - proc-macro-error (sin mantenimiento, vía tauri): 2024-0370
+          #   - rustix: 2026-0486
+          #   - cookie / url / webpki-roots / rustls-webpki (reqwest): 2026-0381,
+          #     2026-0382, 2026-0543, 2026-0592, 2026-0594
+          ignore: RUSTSEC-2024-0370,RUSTSEC-2024-0429,RUSTSEC-2026-0370,RUSTSEC-2026-0371,RUSTSEC-2026-0372,RUSTSEC-2026-0381,RUSTSEC-2026-0382,RUSTSEC-2026-0486,RUSTSEC-2026-0543,RUSTSEC-2026-0592,RUSTSEC-2026-0594
 
   rust:
     name: Rust (fmt + clippy) — ${{ matrix.os }}

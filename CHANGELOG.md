@@ -13,17 +13,27 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Elección de fondo de pantalla y cookies en Android**: se eligen desde la galería/el gestor de archivos (SAF) y se copian al almacenamiento privado de la app, porque el permiso de origen es temporal
 - Sección **«Acerca de»** en Ajustes, con guía rápida, versión y enlaces al repositorio y a la documentación
 - **APK de publicación firmado** con su propio almacén de claves
+- **El APK se publica en cada release**: el CI compila los motores arm64 (yt-dlp, ffmpeg, CPython, quickjs) con caché por hash del script, arma el APK y lo sube junto a los instaladores de escritorio. Si están los secretos del almacén de claves sale **firmado**; si no, sale sin firmar y el aviso lo dice
+- **El código de Android se compila en cada push**: job nuevo que corre `cargo check --target aarch64-linux-android` con el NDK. Hasta ahora ese código solo se compilaba en la máquina que fabricaba el APK, y ahí es donde nació el último fallo de JNI
+- **Auditoría de dependencias de Rust** en el CI (RustSec)
+- **Aviso de versión nueva**: al arrancar, la app consulta la última release de GitHub y, si hay una más reciente, avisa con un aviso emergente y una fila en **Ajustes → Acerca de** con «Ver novedades y descargar». No descarga ni instala nada por su cuenta: enlaza a la release, que sirve igual en escritorio (instalador) y en Android (APK). También hay un botón «Buscar actualizaciones» manual, que sí muestra el error si no hay conexión
 
 ### Changed
 - **Reordenar la cola funciona en el teléfono**: el arrastre HTML5 no existe en una pantalla táctil, así que ahí la cola no se podía reordenar. Ahora usa Pointer Events sobre el asa, con captura del puntero y desplazamiento bloqueado mientras arrastras; con teclado, las flechas arriba/abajo mueven el trabajo
 - **Un solo README con banner**: el banner del proyecto abre el README en inglés y en español, y el logotipo pasa a leerse de `static/brand/icon.svg` (fuente única, también en la interfaz)
 - El logotipo de la interfaz carga el SVG de marca en vez de duplicarlo dentro del componente
 - Los presets de paleta de Apariencia van en **una sola rejilla**, sin el hueco vacío que se veía en pantalla estrecha
+- El APK incluye **solo arm64-v8a**: las otras ABI no tienen motores con los que funcionar y solo engordaban el archivo
+- El audio de un vídeo con **volumen o normalización** se guarda a **192 kbps** (o **160 kbps Opus** en WEBM) en vez del AAC por defecto de ffmpeg, que rondaba los 128 kbps
 
 ### Fixed
 - **El desenfoque del fondo ya funciona en Android**: se había desactivado por completo en móvil con un `filter: none`; ahora el control de desenfoque hace su trabajo también en el teléfono
 - El desplegable de **calidad** ya no envía la cadena `"null"`: usa un valor centinela para «la mejor calidad», así que la opción elegida es la que realmente se aplica
 - Un **`NoSuchMethodError` al terminar una descarga en Android** cerraba la app: la firma JNI del servicio no coincidía con la del método Kotlin. Las firmas ahora se comprueban y se separan las llamadas con argumentos de las que no los llevan
+- **Todos los temas cumplen contraste WCAG AA en el texto que se lee**: se midió cada par texto/fondo de los 10 temas y se ajustaron solo los tokens de texto (atenuados, acento suave, éxito, aviso y error), moviendo la luminosidad y conservando tono y saturación. Los fondos, bordes y el acento de marca no cambian. En Solarized Light y Gruvbox el texto sobre el botón de acento pasa a ser oscuro: el acento es claro y el blanco no llegaba a 4.5:1
+- **Ajustar el volumen ya no castiga la imagen**: la app re-codificaba el vídeo entero —con los valores por defecto de ffmpeg— solo para tocar el audio. Ahora el ajuste se aplica al unir vídeo y audio **copiando el stream de vídeo**: la imagen sale bit a bit igual a la descargada y solo se re-codifica el sonido. En una prueba con el mismo archivo, la imagen copiada da PSNR infinito (idéntica) contra 44 dB del re-codificado anterior
+- **Subir los decibelios ya no satura el audio**: la ganancia se aplicaba sin margen, así que cualquier subida sobre un audio normalizado (picos cerca de 0 dBFS) recortaba la onda y sonaba saturado. Ahora va seguida de un **limitador** (`alimiter`) que deja el pico en −0,45 dBFS: se oye más fuerte y limpio, sin recorte
+- **La cola, el historial y los ajustes ya no se pueden quedar a medias**: se guardan en un archivo temporal y se renombran de golpe sobre el original, que es la única operación atómica en Android. Si el sistema mata la app a mitad del guardado (o se corta la corriente) queda la versión anterior entera; antes el archivo quedaba truncado y se descartaba en silencio al abrir, con la cola, el historial o los ajustes perdidos
 
 ## [0.10.4] - 2026-10-18
 

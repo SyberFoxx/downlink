@@ -6,6 +6,7 @@
   import Toasts from "$lib/components/Toasts.svelte";
   import { initTheme, theme } from "$lib/theme.svelte";
   import { startEngineListener } from "$lib/engine.svelte";
+  import { checkForAppUpdate } from "$lib/update.svelte";
   import {
     extractUrls,
     handleIncoming,
@@ -106,6 +107,8 @@
     const unlistenEngine = startEngineListener();
     // Y con los enlaces que comparten otras apps (solo Android).
     const unlistenShare = startShareListener(onShared);
+    // Aviso de versión nueva: silencioso, sin red no molesta a nadie.
+    void checkForAppUpdate(true);
 
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target;
