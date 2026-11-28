@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -258,12 +259,17 @@ pub struct DownloadOptions {
 
 impl DownloadOptions {
     /// Filtros de ffmpeg (`-af`) derivados de las opciones.
-    fn audio_filters(&self) -> String {
+    pub(crate) fn audio_filters(&self) -> String {
         let mut parts = Vec::new();
         if let Some(db) = self.volume_db
             && db.abs() > f64::EPSILON
         {
+            // La ganancia sola recorta los picos: el audio de origen ya llega
+            // cerca de 0 dBFS, así que sumarle decibelios pasa de escala y el
+            // recorte suena a saturación. El limitador deja el pico en -0.45
+            // dBFS y `level=0` mantiene la ganancia pedida sin re-normalizar.
             parts.push(format!("volume={db}dB"));
+            parts.push("alimiter=limit=0.95:level=0".to_string());
         }
         if self.normalize_audio {
             parts.push(NORMALIZE_FILTER.to_string());
@@ -272,7 +278,7 @@ impl DownloadOptions {
     }
 
     /// ¿Los filtros de audio obligan a re-codificar el stream?
-    fn needs_audio_reencode(&self) -> bool {
+    pub(crate) fn needs_audio_reencode(&self) -> bool {
         !self.audio_filters().is_empty()
     }
 
@@ -345,6 +351,71 @@ fn video_format(height: Option<u32>, container: Option<&str>) -> String {
         format!("bv*[ext=webm]{limit}+ba[ext=webm]/bv*{limit}+ba/b{limit}")
     } else {
         format!("bv*{limit}+ba/b{limit}")
+    }
+}
+
+/// ¿Hay que aplicar los filtros de audio después de la descarga?
+///
+/// Solo cuando el modo es vídeo, hay filtros y yt-dlp **no** mezcló nada. En
+/// modo audio el filtro lo aplica `ExtractAudio`, así que repetirlo aquí
+/// duplicaría la ganancia; y si hubo merge, ya se aplicó en el Merger.
+pub(crate) fn needs_filter_pass(options: &DownloadOptions, merged: bool) -> bool {
+    options.mode == MediaMode::Video && !merged && options.needs_audio_reencode()
+}
+
+/// Argumentos de ffmpeg para aplicar los filtros de audio a un archivo que ya
+/// está completo.
+///
+/// Cuando el sitio entrega audio y vídeo en un solo archivo no hay paso de
+/// merge, así que el filtro que se le pasa al Merger nunca corre. Aquí se
+/// aplica igual: el vídeo se copia y solo se re-codifica el audio.
+pub(crate) fn audio_filter_pass_args(
+    input: &Path,
+    output: &Path,
+    options: &DownloadOptions,
+) -> Vec<OsString> {
+    let extension = input
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default();
+    let (codec, bitrate) = audio_target(Some(extension));
+    let mut args: Vec<OsString> = vec![
+        "-y".into(),
+        "-hide_banner".into(),
+        "-nostdin".into(),
+        "-i".into(),
+        input.as_os_str().to_os_string(),
+        "-map".into(),
+        "0".into(),
+        // Los datos adjuntos (capítulos de Apple TV, binarios) revientan el muxer.
+        "-dn".into(),
+        "-ignore_unknown".into(),
+        "-c".into(),
+        "copy".into(),
+        "-c:a".into(),
+        codec.into(),
+        "-b:a".into(),
+        bitrate.into(),
+        "-af".into(),
+        options.audio_filters().into(),
+    ];
+    // `-movflags` solo lo entiende el muxer de MP4; en MKV o WEBM no aplica.
+    if matches!(extension, "mp4" | "m4a" | "mov") {
+        args.push("-movflags".into());
+        args.push("+faststart".into());
+    }
+    args.push(output.as_os_str().to_os_string());
+    args
+}
+
+/// Códec y bitrate del audio cuando hay que re-codificarlo.
+///
+/// WEBM solo admite Opus/Vorbis; MP4 y MKV van con AAC, que es lo que espera
+/// cualquier reproductor.
+fn audio_target(container: Option<&str>) -> (&'static str, &'static str) {
+    match container {
+        Some("webm") => ("libopus", "160k"),
+        _ => ("aac", "192k"),
     }
 }
 
@@ -429,11 +500,22 @@ pub fn build_download_args(
             }
 
             if options.needs_audio_reencode() {
-                // Los filtros de audio requieren re-codificar: el merge usa copia de streams.
-                args.push("--recode-video".into());
-                args.push(container.unwrap_or("mp4").to_string());
+                // Los filtros se aplican al unir vídeo y audio, que es donde
+                // yt-dlp ya escribe el archivo final. `-c:v copy` deja la
+                // imagen bit a bit igual a la descargada y `-c:a` (después del
+                // `-c copy` interno del Merger, así que gana) re-codifica solo
+                // el audio con un bitrate decente. Antes se usaba
+                // `--recode-video`, que re-codificaba el vídeo entero con los
+                // valores por defecto de ffmpeg solo para tocar el audio.
+                if let Some(container) = container {
+                    args.push("--merge-output-format".into());
+                    args.push(container.to_string());
+                }
+                let (codec, bitrate) = audio_target(container);
                 args.push("--postprocessor-args".into());
-                args.push(format!("VideoConvertor+ffmpeg:-af {filters}"));
+                args.push(format!(
+                    "Merger+ffmpeg:-c:v copy -c:a {codec} -b:a {bitrate} -af {filters}"
+                ));
             } else if let Some(container) = container {
                 args.push("--merge-output-format".into());
                 args.push(container.to_string());
@@ -1347,7 +1429,9 @@ mod tests {
             .windows(2)
             .find(|w| w[0] == "--postprocessor-args")
             .expect("falta --postprocessor-args");
-        assert!(ppa[1].starts_with("ExtractAudio+ffmpeg:-af volume=6dB,loudnorm"));
+        assert!(ppa[1].starts_with(
+            "ExtractAudio+ffmpeg:-af volume=6dB,alimiter=limit=0.95:level=0,loudnorm"
+        ));
     }
 
     #[test]
@@ -1387,7 +1471,7 @@ mod tests {
     }
 
     #[test]
-    fn video_con_volumen_re_codifica() {
+    fn video_con_volumen_copia_el_video() {
         let options = DownloadOptions {
             mode: MediaMode::Video,
             video_height: Some(720),
@@ -1397,12 +1481,154 @@ mod tests {
         };
         let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
 
-        assert!(args.windows(2).any(|w| w == ["--recode-video", "mp4"]));
+        // El vídeo se copia y solo se re-codifica el audio, con limitador para
+        // que la ganancia no recorte. `--recode-video` re-codificaba la imagen
+        // entera con los valores por defecto de ffmpeg.
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with(
+            "Merger+ffmpeg:-c:v copy -c:a aac -b:a 192k -af volume=3dB,alimiter=limit=0.95:level=0"
+        ));
         assert!(
-            args.iter()
-                .any(|a| a.starts_with("VideoConvertor+ffmpeg:-af volume=3"))
+            args.windows(2)
+                .any(|w| w == ["--merge-output-format", "mp4"])
         );
+        assert!(!args.iter().any(|a| a == "--recode-video"));
+    }
+
+    #[test]
+    fn video_sin_filtros_no_toca_el_audio() {
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            video_height: Some(1080),
+            container: Some("mp4".into()),
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
+        assert!(!args.iter().any(|a| a == "--postprocessor-args"));
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--merge-output-format", "mp4"])
+        );
+    }
+
+    #[test]
+    fn webm_re_codifica_el_audio_en_opus() {
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            container: Some("webm".into()),
+            normalize_audio: true,
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a libopus -b:a 160k -af loudnorm"));
+    }
+
+    #[test]
+    fn mp4_sin_contenedor_elegido_no_fuerza_mp4() {
+        // Sin contenedor, yt-dlp elige el suyo (MKV para lo mejor de cada
+        // sitio); forzar MP4 obligaría a convertir códecs.
+        let options = DownloadOptions {
+            mode: MediaMode::Video,
+            volume_db: Some(2.0),
+            ..Default::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+
         assert!(!args.iter().any(|a| a == "--merge-output-format"));
+        assert!(!args.iter().any(|a| a == "--recode-video"));
+        let ppa = args
+            .windows(2)
+            .find(|w| w[0] == "--postprocessor-args")
+            .expect("falta --postprocessor-args");
+        assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a aac"));
+    }
+
+    #[test]
+    fn el_paso_de_audio_solo_aplica_a_video_sin_merge() {
+        let video_con_volumen = DownloadOptions {
+            mode: MediaMode::Video,
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        assert!(needs_filter_pass(&video_con_volumen, false));
+        // Con merge, el filtro ya se aplicó en el Merger.
+        assert!(!needs_filter_pass(&video_con_volumen, true));
+
+        // En modo audio el filtro lo aplica ExtractAudio: repetirlo aquí
+        // duplicaría la ganancia y re-codificaría dos veces.
+        let audio_con_volumen = DownloadOptions {
+            mode: MediaMode::Audio,
+            audio_format: Some("mp3".into()),
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        assert!(!needs_filter_pass(&audio_con_volumen, false));
+
+        let video_sin_filtros = DownloadOptions {
+            mode: MediaMode::Video,
+            ..Default::default()
+        };
+        assert!(!needs_filter_pass(&video_sin_filtros, false));
+    }
+
+    /// El paso de ffmpeg para los sitios de archivo único: vídeo copiado y
+    /// audio filtrado, en MP4 con `faststart` y en WEBM con Opus.
+    #[test]
+    fn paso_de_audio_copia_el_video_y_filtra_el_sonido() {
+        let options = DownloadOptions {
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        let args = audio_filter_pass_args(
+            Path::new("/tmp/video.mp4"),
+            Path::new("/tmp/video.audio.mp4"),
+            &options,
+        );
+        let leidos: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+
+        assert!(leidos.windows(2).any(|w| w == ["-c", "copy"]));
+        assert!(leidos.windows(2).any(|w| w == ["-c:a", "aac"]));
+        assert!(leidos.windows(2).any(|w| w == ["-b:a", "192k"]));
+        assert!(leidos.windows(2).any(|w| w == ["-movflags", "+faststart"]));
+        let filtro = leidos
+            .windows(2)
+            .find(|w| w[0] == "-af")
+            .expect("falta -af");
+        assert_eq!(filtro[1], "volume=4dB,alimiter=limit=0.95:level=0");
+        assert_eq!(leidos.last().unwrap(), "/tmp/video.audio.mp4");
+    }
+
+    #[test]
+    fn paso_de_audio_en_webm_usa_opus_y_sin_movflags() {
+        let options = DownloadOptions {
+            normalize_audio: true,
+            ..Default::default()
+        };
+        let args = audio_filter_pass_args(
+            Path::new("/tmp/video.webm"),
+            Path::new("/tmp/video.audio.webm"),
+            &options,
+        );
+        let leidos: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+
+        assert!(leidos.windows(2).any(|w| w == ["-c:a", "libopus"]));
+        assert!(leidos.windows(2).any(|w| w == ["-b:a", "160k"]));
+        assert!(!leidos.iter().any(|a| a == "-movflags"));
     }
 
     #[test]

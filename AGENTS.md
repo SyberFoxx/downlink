@@ -460,7 +460,20 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 1. **El merge de yt-dlp usa `-c copy`** → no acepta filtros de audio (`-af`). Por eso:
    - Audio: filtros vía `--postprocessor-args "ExtractAudio+ffmpeg:-af …"`.
-   - Video: filtros obligan a `--recode-video <cont> --postprocessor-args "VideoConvertor+ffmpeg:-af …"` (re-codifica; se avisa en la UI).
+   - Video: los filtros se aplican en el **Merger**:
+     `Merger+ffmpeg:-c:v copy -c:a aac -b:a 192k -af …`. Las opciones de
+     `--postprocessor-args` se añaden **después** de las del postprocesador
+     (`FFmpegPostProcessor.real_run_ffmpeg`), así que `-c:a` gana al `-c copy`
+     interno y el vídeo se copia bit a bit. **No vuelvas a `--recode-video`**:
+     ese postprocesador arma ffmpeg **sin `-c copy`** y re-codifica el vídeo
+     entero con sus valores por defecto (libx264 CRF 23) solo para tocar el
+     audio.
+   - **Sitios de archivo único** (audio y vídeo juntos, sin merge): la cola
+     aplica el filtro después con ffmpeg (`ytdlp::audio_filter_pass_args`),
+     copiando el vídeo. Si ffmpeg falla, se conserva el archivo original.
+   - La ganancia de volumen va seguida de `alimiter=limit=0.95:level=0`:
+     `volume=+XdB` a pelo recorta los picos (audio normalizado cerca de 0 dBFS)
+     y eso suena a saturación.
 2. **MP4 poco compatible por defecto** (yt-dlp puede elegir AV1+Opus): con contenedor MP4 se fuerza `-S vcodec:h264,acodec:aac`.
 3. **«Original (sin recomprimir)» + filtros** es imposible (los filtros exigen re-codificar): el backend fuerza `m4a` y la UI desactiva el control de volumen para ese caso.
 4. **`volume=0` no debe generar filtro** (evita re-codificar de más).
