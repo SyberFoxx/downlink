@@ -695,8 +695,7 @@ impl Queue {
             && !matches!(
                 previous,
                 Some(JobStatus::Paused) | Some(JobStatus::Cancelled)
-            )
-        {
+            ) {
             // En Android, tras publicar, se limpian los acompañantes (subtítulos
             // sueltos, miniaturas, fragmentos) que si no se acumulan en la carpeta
             // privada. En el escritorio no se toca nada: ahí el usuario ve y
@@ -973,7 +972,8 @@ mod tests {
     }
 
     #[test]
-    fn next_queued_ignora_estados_no_pendientes() {        let jobs = vec![
+    fn next_queued_ignora_estados_no_pendientes() {
+        let jobs = vec![
             job(1, JobStatus::Downloading),
             job(2, JobStatus::Done),
             job(3, JobStatus::Queued),

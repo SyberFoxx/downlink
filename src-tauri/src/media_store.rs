@@ -97,11 +97,9 @@ pub fn open(path_or_uri: &str) -> bool {
 /// Un selector del sistema no devuelve nada al lanzarlo: la respuesta llega por
 /// `onActivityResult`, y de ahí entra por JNI. Este canal conecta las dos mitades.
 #[cfg(target_os = "android")]
-static WALLPAPER_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> =
-    std::sync::Mutex::new(None);
+static WALLPAPER_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> = std::sync::Mutex::new(None);
 #[cfg(target_os = "android")]
-static COOKIES_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> =
-    std::sync::Mutex::new(None);
+static COOKIES_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> = std::sync::Mutex::new(None);
 
 /// Abre el selector de imágenes del sistema y espera a que el usuario elija.
 ///
@@ -213,9 +211,7 @@ fn call_void_method(method: &str) -> bool {
     let dispatched = window
         .with_webview(move |webview| {
             webview.jni_handle().exec(move |env, activity, _webview| {
-                let ok = env
-                    .call_method(activity, &method, "()V", &[])
-                    .is_ok();
+                let ok = env.call_method(activity, &method, "()V", &[]).is_ok();
                 let _ = tx.send(ok);
             });
         })
@@ -294,6 +290,9 @@ mod tests {
     #[test]
     fn lo_desconocido_cae_en_descargas() {
         assert_eq!(mime_type_for("/tmp/a.srt"), "application/octet-stream");
-        assert_eq!(mime_type_for("/tmp/sin_extension"), "application/octet-stream");
+        assert_eq!(
+            mime_type_for("/tmp/sin_extension"),
+            "application/octet-stream"
+        );
     }
 }
