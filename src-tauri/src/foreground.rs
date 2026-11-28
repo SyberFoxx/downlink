@@ -61,10 +61,7 @@ pub fn update(text: &str, percent: i32) {
                 activity,
                 "updateDownloadService",
                 "(Ljava/lang/String;I)V",
-                &[
-                    JValue::Object(&JObject::from(arg)),
-                    JValue::Int(percent),
-                ],
+                &[JValue::Object(&JObject::from(arg)), JValue::Int(percent)],
             );
         });
     });
