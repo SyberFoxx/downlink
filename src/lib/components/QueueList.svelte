@@ -131,10 +131,10 @@
   }
 </script>
 
-<section class="mt-10">
-  <div class="mb-3 flex items-baseline justify-between gap-3">
+<section class="mt-12">
+  <div class="mb-2.5 flex items-baseline justify-between gap-3 px-1">
     <div class="flex items-baseline gap-2">
-      <h2 class="text-sm font-medium text-ink-strong">Cola de descargas</h2>
+      <h2 class="text-[13px] font-medium text-ink-strong">Cola</h2>
       {#if jobs.length > 0}
         <span class="text-xs text-ink-faint">
           {#if active > 0}
@@ -150,7 +150,7 @@
 
     {#if finished > 0}
       <button
-        class="tap shrink-0 rounded-md border border-line px-2.5 py-1 text-[11px] text-ink-muted transition-colors hover:border-line-strong hover:text-ink-strong"
+        class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong"
         onclick={onClearFinished}
       >
         Limpiar completadas
@@ -176,14 +176,57 @@
       {/each}
     </div>
   {:else if jobs.length === 0}
-    <div class="rounded-xl border border-dashed border-line px-6 py-10 text-center">
-      <p class="text-sm text-ink-muted">Todavía no hay nada en la cola</p>
-      <p class="mt-1 text-xs text-ink-faint">
-        Pega enlaces con Ctrl+V o arrástralos a la ventana
+    <!-- Estado vacío sin recuadro punteado: una bandeja quieta con sus dos
+         formas de entrar, para que la vista no parezca un formulario sin usar. -->
+    <div
+      class="flex flex-col items-center rounded-2xl border border-line bg-surface/20 px-6 py-14 text-center"
+    >
+      <span
+        class="grid size-10 place-items-center rounded-xl border border-line bg-elevated/60 text-ink-muted"
+      >
+        <svg
+          class="size-[18px]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.75"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"
+          />
+        </svg>
+      </span>
+      <p class="mt-3 text-[13px] font-medium text-ink-soft">La cola está vacía</p>
+      <p class="mt-1 text-[11px] text-ink-faint">
+        Lo que descargues aparece acá con su progreso
       </p>
+      <div
+        class="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-[11px] text-ink-faint"
+      >
+        <span class="flex items-center gap-1.5">
+          <kbd
+            class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+            >Ctrl</kbd
+          >
+          <kbd
+            class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+            >V</kbd
+          >
+          pegar un enlace
+        </span>
+        <span class="text-line-strong">·</span>
+        <span>arrastrarlo a la ventana</span>
+      </div>
     </div>
   {:else}
-    <div class="space-y-2" role="list" bind:this={listEl}>
+    <div
+      class="divide-y divide-line/50 overflow-hidden rounded-2xl border border-line bg-surface/25"
+      role="list"
+      bind:this={listEl}
+    >
       {#each jobs as job (job.id)}
         <DownloadRow
           {job}

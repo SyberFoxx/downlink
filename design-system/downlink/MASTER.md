@@ -128,3 +128,11 @@ cargando** y **error** cuando aplique.
    Pointer Events, objetivos táctiles en todas las filas, estados de carga.
 2. **Escritorio**: jerarquía de la barra lateral, densidad de la cola, atajos.
 3. **Auditoría de contraste por tema** con evidencia, no a ojo.
+
+## Firma de la cola
+
+Cada fila de la cola lleva un **riel de estado de 2 px** pegado al borde
+izquierdo (`absolute inset-y-0 left-0 w-0.5`), coloreado por estado: acento al
+descargar, verde al terminar, rojo al fallar, ámbar en pausa y hairline en
+espera. La cola es **una sola bandeja** con separadores (`divide-y`), no una
+pila de tarjetas: se recorre como una lista y el riel se lee de un vistazo.
