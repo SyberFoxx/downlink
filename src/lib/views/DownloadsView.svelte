@@ -87,7 +87,7 @@
 
 <div class="relative mx-auto max-w-3xl px-10 py-12">
   <header class="mb-8">
-    <h1 class="text-lg font-semibold tracking-tight text-ink">Descargar</h1>
+    <h1 class="text-2xl font-semibold tracking-tight text-ink">Descargar</h1>
     <p class="mt-1 text-sm text-ink-muted">
       Pega o arrastra enlaces de YouTube, TikTok, Instagram y +1800 sitios
       soportados

@@ -108,7 +108,7 @@
 <div class="mx-auto max-w-5xl px-10 py-12">
   <header class="mb-8 flex items-end justify-between gap-4">
     <div>
-      <h1 class="text-lg font-semibold tracking-tight text-ink">Historial</h1>
+      <h1 class="text-2xl font-semibold tracking-tight text-ink">Historial</h1>
       <p class="mt-1 text-sm text-ink-muted">
         Tus descargas completadas, con búsqueda y re-descarga
       </p>
