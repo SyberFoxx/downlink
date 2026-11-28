@@ -48,7 +48,7 @@ downlink/
 │   │   │   ├── PreviewCard.svelte   # Metadatos del probe (layout responsive en móvil)
 │   │   │   ├── OptionsPanel.svelte  # Pestañas Video/Audio, presets, volumen
 │   │   │   ├── PlaylistPanel.svelte # Selección de vídeos de una playlist
-│   │   │   ├── QueueList.svelte     # Sección de cola + drag & drop entre pendientes
+│   │   │   ├── QueueList.svelte     # Sección de cola + reordenar pendientes (Pointer Events)
 │   │   │   ├── DownloadRow.svelte   # Fila de un trabajo (estados y acciones)
 │   │   │   └── Toasts.svelte        # Render de los avisos globales
 │   │   └── views/
@@ -242,9 +242,8 @@ Protocolo de línea sobre stdout de yt-dlp (en `ytdlp.rs` → `parse_line`):
   vista**. La cola se suscribe una sola vez desde `+page.svelte` (raíz).
 - El **pegado y el arrastre de enlaces son globales** (también en `+page.svelte`):
   desde otra vista la app salta a Descargas y analiza el enlace. Los campos de
-  texto se ignoran; el arrastre interno de la cola lleva el tipo MIME
-  `application/x-downlink-queue` (`QUEUE_DRAG_TYPE`) para no confundirse con un
-  enlace soltado.
+  texto se ignoran. La cola **no** usa arrastre HTML5 (no existe al tacto): ver
+  la trampa 12.
 - `toast.svelte.ts` + `Toasts.svelte` son los avisos emergentes: los fallos sin
   sitio natural en la UI (p. ej. `settings.save()`, que devuelve `false`) se
   muestran ahí en vez de perderse en silencio.
@@ -492,6 +491,12 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 11. **En Android la app no puede leer `content://`/`file://` ajenos** (galería,
     Descargas) una vez vuelve la actividad: por eso los *pickers* **copian** el
     archivo al almacenamiento privado en vez de guardar la URI.
+12. **La cola se reordena con Pointer Events, no con arrastre HTML5**: en una
+    pantalla táctil `dragstart` no existe, así que con HTML5 solo se podía
+    reordenar con ratón. El asa captura el puntero (`setPointerCapture`) y lleva
+    `touch-none` para que la lista no se desplace a la vez; las flechas
+    arriba/abajo son la alternativa por teclado. No vuelvas a `draggable` en
+    `DownloadRow`.
 
 ## CI
 

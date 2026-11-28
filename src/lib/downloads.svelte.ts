@@ -21,12 +21,6 @@ import { extractError, isAndroid, revealOrOpen } from "./utils";
 import type { DownloadOptions, ProbeInfo, QueueJob } from "./types";
 
 /**
- * Tipo MIME interno que marca los arrastres de reordenación de la cola.
- * Sirve para que el arrastre global de enlaces no reaccione a ellos.
- */
-export const QUEUE_DRAG_TYPE = "application/x-downlink-queue";
-
-/**
  * Estado de la vista Descargas. Vive en un módulo (y no en el componente) para
  * que el enlace analizado, la selección de la playlist y las opciones elegidas
  * sobrevivan a los cambios de vista: ir a Ajustes y volver no lo pierde todo.

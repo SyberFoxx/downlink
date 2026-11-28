@@ -15,6 +15,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **APK de publicación firmado** con su propio almacén de claves
 
 ### Changed
+- **Reordenar la cola funciona en el teléfono**: el arrastre HTML5 no existe en una pantalla táctil, así que ahí la cola no se podía reordenar. Ahora usa Pointer Events sobre el asa, con captura del puntero y desplazamiento bloqueado mientras arrastras; con teclado, las flechas arriba/abajo mueven el trabajo
 - **Un solo README con banner**: el banner del proyecto abre el README en inglés y en español, y el logotipo pasa a leerse de `static/brand/icon.svg` (fuente única, también en la interfaz)
 - El logotipo de la interfaz carga el SVG de marca en vez de duplicarlo dentro del componente
 - Los presets de paleta de Apariencia van en **una sola rejilla**, sin el hueco vacío que se veía en pantalla estrecha
