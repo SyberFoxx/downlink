@@ -101,6 +101,7 @@ npm run tauri dev
 
 # Chequeos (ejecútalos antes de commitear)
 npm run check                                  # svelte-check (tipos)
+npm test                                       # tests de frontend (Vitest)
 npm run build                                  # build del frontend
 cd src-tauri && cargo fmt --all                # formatea
 cd src-tauri && cargo clippy --all-targets -- -D warnings   # lints (deben estar limpios)
@@ -343,6 +344,10 @@ La interfaz **no usa colores de Tailwind directamente**: usa *tokens* semántico
 - **Al programar usa siempre los tokens**, nunca `gray-*`/`violet-*`/`red-*`… Si
   necesitas un color nuevo, añade el token en los tres sitios: `themes.ts`
   (`ThemeTokens` + `TOKEN_VARS`), el `@theme inline` de `app.css` y los 10 temas.
+- **Contraste medido, no a ojo**: `src/lib/themes.contraste.test.ts` audita cada
+  tema contra WCAG AA (4.5:1 en el texto legible; 3:1 en `inkFaint`, reservado a
+  deshabilitados y notas). Si tocás un token de texto, `npm test` lo verifica.
+  El documento maestro vive en `design-system/downlink/MASTER.md`.
 - `themes.ts` es el **catálogo** (10 temas, cada uno con su `appearance` dark/light y
   sus tokens). Añadir un tema es añadir un objeto a `THEMES`.
 - `theme.svelte.ts` es el **estado reactivo**: carga los ajustes, sigue el modo
@@ -568,7 +573,7 @@ Resumen:
 ## Al terminar un cambio
 
 1. `cargo fmt` + `clippy -D warnings` + `cargo test` limpios.
-2. `npm run check` y `npm run build` sin errores.
+2. `npm run check`, `npm test` y `npm run build` sin errores.
 3. Si toca código `#[cfg(target_os = "android")]`, `cargo check --target aarch64-linux-android`.
 4. Actualiza `CHANGELOG.md` si es un cambio visible para el usuario.
 5. Si toca arquitectura/comandos/convenciones, **actualiza este `AGENTS.md`**.
