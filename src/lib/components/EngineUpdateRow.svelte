@@ -116,7 +116,7 @@
   }
 </script>
 
-<div class="mt-3 rounded-lg border border-line bg-surface/30 px-3.5 py-3">
+<div class="mt-3 rounded-2xl border border-line bg-surface/25 px-3.5 py-3">
   <div class="flex items-center justify-between gap-3">
     <div class="min-w-0">
       {#if updating && progress}

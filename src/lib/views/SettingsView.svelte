@@ -233,9 +233,9 @@
   );
 </script>
 
-<div class="mx-auto max-w-2xl px-10 py-12">
+<div class="mx-auto max-w-[1040px] px-6 py-10 md:px-10">
   <header class="mb-8">
-    <h1 class="text-2xl font-semibold tracking-tight text-ink">Ajustes</h1>
+    <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-ink">Ajustes</h1>
     <p class="mt-1 text-sm text-ink-muted">
       Configuración del motor de descargas
     </p>
@@ -243,7 +243,7 @@
 
   <!-- Cookies -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Cookies</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Cookies</h2>
     <p class="mb-4 text-xs text-ink-muted">
       {#if isAndroid()}
         YouTube exige verificación anti-bot cada vez más seguido. En Android la única
@@ -328,9 +328,9 @@
 
   <!-- Motor -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Motor</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Motor</h2>
     <div
-      class="rounded-lg border border-line bg-surface/30 px-3.5 py-3 text-sm"
+      class="rounded-2xl border border-line bg-surface/25 px-3.5 py-3 text-sm"
     >
       <div class="flex items-center justify-between py-0.5">
         <span class="text-ink-muted">yt-dlp</span>
@@ -439,7 +439,7 @@
   <!-- Compartir desde otras apps (solo Android) -->
   {#if isAndroid()}
     <section class="mb-8">
-      <h2 class="mb-1 text-sm font-medium text-ink-strong">
+      <h2 class="mb-1 text-[13px] font-medium text-ink-strong">
         Compartir desde otras apps
       </h2>
       <p class="mb-4 text-xs text-ink-muted">
@@ -474,7 +474,7 @@
 
   <!-- Cola -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Cola de descargas</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Cola de descargas</h2>
     <p class="mb-4 text-xs text-ink-muted">
       Más descargas simultáneas aprovechan mejor la conexión, pero compiten entre sí
       y con el resto de tus aplicaciones.
@@ -497,7 +497,7 @@
 
   <!-- Descargas y comportamiento -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Descargas</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Descargas</h2>
     <p class="mb-4 text-xs text-ink-muted">
       Dónde se guardan los archivos y qué ocurre al terminar o al cerrar la ventana.
     </p>
@@ -615,7 +615,7 @@
 
   <!-- Prueba -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Probar configuración</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Probar configuración</h2>
     <p class="mb-3 text-xs text-ink-muted">
       Analiza un video de prueba para comprobar que el motor responde. La prueba
       de YouTube necesita cookies; la otra no, así que sirve para distinguir un
@@ -623,14 +623,14 @@
     </p>
     <div class="flex flex-wrap items-center gap-3">
       <button
-        class="tap rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-ink shadow-sm shadow-accent/30 transition-colors hover:bg-accent-hover disabled:opacity-50"
+        class="tap rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
         disabled={testing !== null || !loaded}
         onclick={() => testConnection(TEST_URL_YOUTUBE)}
       >
         {testing === "youtube" ? "Probando…" : "Probar con YouTube"}
       </button>
       <button
-        class="tap rounded-md border border-line px-3.5 py-1.5 text-sm font-medium text-ink-strong transition-colors hover:bg-surface disabled:opacity-50"
+        class="tap rounded-md border border-line px-3.5 py-1.5 text-[13px] font-medium text-ink-strong transition-colors hover:bg-surface disabled:opacity-50"
         disabled={testing !== null || !loaded}
         onclick={() => testConnection(TEST_URL_NO_COOKIES)}
       >
@@ -652,16 +652,16 @@
 
   <!-- Acerca de -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Acerca de</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Acerca de</h2>
     <p class="mb-4 text-xs text-ink-muted">
       Qué es Downlink, cómo empezar y dónde encontrar más información.
     </p>
 
-    <div class="rounded-lg border border-line bg-surface/30 px-3.5 py-3.5">
+    <div class="rounded-2xl border border-line bg-surface/25 px-3.5 py-3.5">
       <div class="flex items-center gap-3">
         <Logo size={40} />
         <div class="min-w-0">
-          <p class="text-sm font-medium text-ink-strong">
+          <p class="text-[13px] font-medium text-ink-strong">
             Downlink{#if version} <span class="text-ink-faint">v{version}</span>{/if}
           </p>
           <p class="text-xs text-ink-muted">

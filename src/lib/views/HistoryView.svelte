@@ -105,10 +105,10 @@
   }
 </script>
 
-<div class="mx-auto max-w-5xl px-10 py-12">
+<div class="mx-auto max-w-[1040px] px-6 py-10 md:px-10">
   <header class="mb-8 flex items-end justify-between gap-4">
     <div>
-      <h1 class="text-2xl font-semibold tracking-tight text-ink">Historial</h1>
+      <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-ink">Historial</h1>
       <p class="mt-1 text-sm text-ink-muted">
         Tus descargas completadas, con búsqueda y re-descarga
       </p>
@@ -126,9 +126,11 @@
   </header>
 
   {#if entries.length > 0}
-    <div class="relative mb-6">
+    <div
+      class="relative mb-6 rounded-2xl border border-line bg-surface/25 p-2 transition-colors focus-within:border-accent/70"
+    >
       <svg
-        class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+        class="pointer-events-none absolute left-5 top-1/2 size-[18px] -translate-y-1/2 text-ink-muted"
         fill="none"
         viewBox="0 0 24 24"
         stroke="currentColor"
@@ -145,7 +147,7 @@
         aria-label="Buscar en el historial"
         bind:value={query}
         placeholder="Buscar por título o enlace…"
-        class="tap w-full rounded-lg border border-line bg-surface/50 py-2.5 pl-10 pr-4 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent"
+        class="tap h-10 w-full rounded-xl bg-transparent pl-10 pr-4 text-sm text-ink outline-none placeholder:text-ink-faint"
       />
     </div>
   {/if}
@@ -173,7 +175,7 @@
   {#if loading}
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
       {#each [0, 1, 2, 3, 4, 5] as i (i)}
-        <div class="flex flex-col overflow-hidden rounded-xl border border-line bg-surface/40">
+        <div class="flex flex-col overflow-hidden rounded-2xl border border-line bg-surface/25">
           <div class="aspect-video animate-pulse bg-elevated"></div>
           <div class="flex flex-1 flex-col p-3">
             <div class="h-3.5 w-3/4 animate-pulse rounded bg-elevated"></div>
@@ -185,23 +187,43 @@
     </div>
   {:else if entries.length === 0}
     <div
-      class="rounded-xl border border-dashed border-line px-6 py-16 text-center"
+      class="flex flex-col items-center rounded-2xl border border-line bg-surface/20 px-6 py-16 text-center"
     >
-      <p class="text-sm text-ink-soft">Todavía no has descargado nada</p>
-      <p class="mt-1 text-xs text-ink-faint">
-        Las descargas completadas aparecerán aquí automáticamente
+      <span
+        class="grid size-10 place-items-center rounded-xl border border-line bg-elevated/60 text-ink-muted"
+      >
+        <svg
+          class="size-[18px]"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          stroke-width="1.75"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+          />
+        </svg>
+      </span>
+      <p class="mt-3 text-[13px] font-medium text-ink-soft">
+        Todavía no descargaste nada
+      </p>
+      <p class="mt-1 text-[11px] text-ink-faint">
+        Lo que termine aparece acá, listo para volver a bajar
       </p>
     </div>
   {:else if filtered.length === 0}
     <p class="text-sm text-ink-muted">Sin resultados para «{query}»</p>
   {:else}
-    <p class="mb-3 text-xs text-ink-faint">
+    <p class="mb-3 font-mono text-[11px] tabular-nums text-ink-faint">
       {filtered.length} de {entries.length} descargas
     </p>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {#each filtered as entry (entry.url)}
         <article
-          class="group flex flex-col overflow-hidden rounded-xl border border-line bg-surface/40 transition-colors hover:border-line-strong"
+          class="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface/25 transition-colors hover:border-line-strong"
         >
           <div class="relative aspect-video bg-surface">
             {#if entry.thumbnail}
@@ -232,7 +254,9 @@
             <p class="line-clamp-2 text-sm font-medium leading-snug text-ink">
               {entry.title}
             </p>
-            <p class="mt-1 text-[11px] text-ink-muted">{formatDate(entry.finishedAt)}</p>
+            <p class="mt-1 font-mono text-[11px] tabular-nums text-ink-muted">
+              {formatDate(entry.finishedAt)}
+            </p>
 
             <div class="mt-auto flex items-center gap-1.5 pt-3">
               <button

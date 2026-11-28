@@ -136,3 +136,16 @@ izquierdo (`absolute inset-y-0 left-0 w-0.5`), coloreado por estado: acento al
 descargar, verde al terminar, rojo al fallar, ámbar en pausa y hairline en
 espera. La cola es **una sola bandeja** con separadores (`divide-y`), no una
 pila de tarjetas: se recorre como una lista y el riel se lee de un vistazo.
+
+## Caja y paneles (v1.0.1+)
+
+- **Una sola caja**: toda vista va en `max-w-[1040px] px-6 py-10 md:px-10`. No
+  hay columnas angostas centradas (768 px) salvo en móvil.
+- **Título de página**: `text-[28px] font-semibold leading-tight tracking-tight`,
+  con subtítulo `text-sm text-ink-muted max-w-[46ch]`.
+- **Panel**: `rounded-2xl border border-line bg-surface/25`. Título de sección
+  `text-[13px] font-medium text-ink-strong`. Ojo: un `span` con `size-6` necesita
+  `block`, si no es en línea y colapsa a 1 px.
+- **Control**: `rounded-lg`; los campos de texto no llevan borde propio cuando
+  están dentro de un panel con `focus-within`.
+- **Acción primaria**: acento, `rounded-lg`, sin sombra de color.

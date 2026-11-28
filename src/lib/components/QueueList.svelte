@@ -161,7 +161,7 @@
   {#if loading}
     <div class="space-y-2" aria-hidden="true">
       {#each [0, 1] as i (i)}
-        <div class="rounded-xl border border-line bg-surface/40 px-4 py-3">
+        <div class="rounded-2xl border border-line bg-surface/25 px-4 py-3">
           <div class="flex items-center gap-3">
             <div class="size-6 shrink-0 animate-pulse rounded-full bg-elevated"></div>
             <div class="min-w-0 flex-1 space-y-1.5">

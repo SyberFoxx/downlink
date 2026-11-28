@@ -167,7 +167,7 @@
   <!-- Enlaces añadiéndose a la cola -->
   {#if adding > 0}
     <div
-      class="mt-4 flex items-center gap-2.5 rounded-lg border border-line bg-surface/30 px-4 py-3 text-sm text-ink-soft"
+      class="mt-4 flex items-center gap-2.5 rounded-2xl border border-line bg-surface/25 px-4 py-3 text-sm text-ink-soft"
     >
       <svg class="size-4 animate-spin text-accent-soft" fill="none" viewBox="0 0 24 24">
         <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3" />
