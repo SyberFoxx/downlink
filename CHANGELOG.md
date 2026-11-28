@@ -8,6 +8,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Unreleased]
 
 ### Added
+- **Aviso de versión nueva**: al arrancar, la app consulta la última release de GitHub y, si hay una más reciente, avisa con un aviso emergente y una fila en **Ajustes → Acerca de** con «Ver novedades y descargar». No descarga ni instala nada por su cuenta: enlaza a la release, que sirve igual en escritorio (instalador) y en Android (APK). También hay un botón «Buscar actualizaciones» manual, que sí muestra el error si no hay conexión
 - **Android (arm64)**: la app ya funciona en el teléfono. Los motores (**yt-dlp, ffmpeg, ffprobe, Python y QuickJS**) van empaquetados dentro del APK, así que no hay que instalar nada aparte; los archivos terminados se publican en la **galería del dispositivo** (MediaStore) y se abren con el visor del sistema
 - **Descargas en segundo plano en Android**: un **servicio en primer plano** con notificación permanente mantiene la descarga viva aunque salgas de la app o **apagues la pantalla**, mostrando el progreso de la cola en la propia notificación
 - **Elección de fondo de pantalla y cookies en Android**: se eligen desde la galería/el gestor de archivos (SAF) y se copian al almacenamiento privado de la app, porque el permiso de origen es temporal
