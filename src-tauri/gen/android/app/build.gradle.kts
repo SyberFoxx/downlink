@@ -32,6 +32,11 @@ android {
         applicationId = "com.ramses.downlink"
         minSdk = 24
         targetSdk = 37
+        // Los motores (yt-dlp, ffmpeg, CPython, quickjs) son arm64: empaquetar
+        // las otras ABI solo engordaría el APK con código que no puede usarse.
+        ndk {
+            abiFilters += listOf("arm64-v8a")
+        }
         versionCode = tauriProperties.getProperty("tauri.android.versionCode", "1").toInt()
         versionName = tauriProperties.getProperty("tauri.android.versionName", "1.0")
     }

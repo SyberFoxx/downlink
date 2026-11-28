@@ -4,6 +4,7 @@ import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { isAndroid } from "./utils";
 import type {
+  AppUpdate,
   BrowserInfo,
   DownloadOptions,
   EngineInfo,
@@ -152,6 +153,14 @@ export function engineUpdateState(): Promise<EngineUpdateProgress | null> {
 /** Versión de la app (la del `Cargo.toml`), para no repetirla a mano en la UI. */
 export function appVersion(): Promise<string> {
   return invoke<string>("app_version");
+}
+
+/**
+ * Busca una versión nueva de la app en GitHub. Devuelve `null` si ya está al
+ * día; un fallo de red llega como error y quien llama decide si mostrarlo.
+ */
+export function checkAppUpdate(): Promise<AppUpdate | null> {
+  return invoke<AppUpdate | null>("check_app_update");
 }
 
 export async function pickCookiesFile(): Promise<string | null> {
