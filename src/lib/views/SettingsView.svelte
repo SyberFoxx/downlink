@@ -22,6 +22,7 @@
   import Logo from "$lib/components/Logo.svelte";
   import { settings } from "$lib/settings.svelte";
   import { toast } from "$lib/toast.svelte";
+  import { appUpdate, checkForAppUpdate } from "$lib/update.svelte";
   import { extractError, isAndroid } from "$lib/utils";
   import type { BrowserInfo, CookiesMode, EngineInfo, ShareAction } from "$lib/types";
 
@@ -667,6 +668,48 @@
             Descarga vídeo y audio de más de 1800 sitios.
           </p>
         </div>
+      </div>
+
+      <!-- Aviso de versión nueva -->
+      <div class="mt-3 border-t border-line/70 pt-3">
+        {#if appUpdate.available}
+          <p class="text-xs text-accent-soft">
+            Hay una versión nueva: <span class="font-medium"
+              >v{appUpdate.available.version}</span
+            >
+            {#if version}<span class="text-ink-faint">(tenés v{version})</span>{/if}
+          </p>
+          <div class="mt-2 flex flex-wrap gap-2">
+            <button
+              class="tap rounded-md border border-line px-3 py-1.5 text-xs text-ink-strong transition-colors hover:bg-surface"
+              onclick={() =>
+                appUpdate.available && openExternal(appUpdate.available.url)}
+            >
+              Ver novedades y descargar
+            </button>
+            <button
+              class="tap rounded-md border border-line px-3 py-1.5 text-xs text-ink-strong transition-colors hover:bg-surface disabled:opacity-50"
+              disabled={appUpdate.checking}
+              onclick={() => void checkForAppUpdate()}
+            >
+              {appUpdate.checking ? "Buscando…" : "Volver a buscar"}
+            </button>
+          </div>
+        {:else}
+          <div class="flex flex-wrap items-center gap-2">
+            <p class="text-xs text-ink-muted">Actualizaciones</p>
+            <button
+              class="tap rounded-md border border-line px-3 py-1.5 text-xs text-ink-strong transition-colors hover:bg-surface disabled:opacity-50"
+              disabled={appUpdate.checking}
+              onclick={() => void checkForAppUpdate()}
+            >
+              {appUpdate.checking ? "Buscando…" : "Buscar actualizaciones"}
+            </button>
+            {#if appUpdate.error}
+              <span class="text-[11px] text-danger">{appUpdate.error}</span>
+            {/if}
+          </div>
+        {/if}
       </div>
 
       <!-- Guía rápida -->

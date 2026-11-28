@@ -324,8 +324,11 @@ navegador real a 390×844.
       y puente JNI hasta `SharedLink` (ver 2.7). El enlace viaja en `EXTRA_TEXT`
       —`EXTRA_HTML_TEXT` no hace falta— y `MainActivity` lo lee en `onCreate` y en
       `onNewIntent`.
-- [ ] Permisos que faltan para lo que viene: `FOREGROUND_SERVICE` y
-      `POST_NOTIFICATIONS` (fase E). `INTERNET` ya lo declara la plantilla.
+- [x] Permisos que faltan para lo que viene: `FOREGROUND_SERVICE`,
+      `FOREGROUND_SERVICE_DATA_SYNC` y `POST_NOTIFICATIONS` (fase E; los dos
+      primeros están en `AndroidManifest.xml` y el tercero lo declara el plugin
+      de notificaciones al fusionar el manifiesto). `INTERNET` ya lo declara la
+      plantilla.
 - [ ] Capability de móvil (`mobile-schema`).
 - [ ] Configuración de ventana condicional (`tauri.conf.json:18-19`).
 - [ ] Job de CI para APK/AAB.
@@ -405,7 +408,13 @@ al terminar la descarga (`queue.rs::cleanup_companions`), así que no se acumula
       la primera descarga y se retira cuando no queda ninguna (`queue.rs::sync_foreground`,
       que resume la cola en `foreground_summary`). Así la descarga sobrevive a
       que la app pierda el foco o se apague la pantalla.
-- [ ] Revisar la cola persistente ante el matado de proceso por el sistema.
+- [x] Revisar la cola persistente ante el matado de proceso por el sistema: la
+      cola, el historial y los ajustes ya se escriben con `persist::write`, que
+      deja el contenido entero en un temporal y recién entonces lo renombra
+      sobre el destino (única operación atómica en Android). Si el sistema mata
+      la app a mitad del guardado, queda la versión anterior completa en vez de
+      un JSON truncado que `load` descartaba; el temporal huérfano se pisa en el
+      guardado siguiente.
 
 ### Fase F — Firma y publicación
 
