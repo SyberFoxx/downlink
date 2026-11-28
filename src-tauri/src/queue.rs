@@ -573,6 +573,8 @@ impl Queue {
             });
 
             let mut final_path: Option<String> = None;
+            // Sin merge no hay postprocesador, así que el filtro de audio no corre.
+            let mut merged = false;
             let mut lines = BufReader::new(stdout).lines();
             while let Ok(Some(line)) = lines.next_line().await {
                 match ytdlp::parse_line(&line) {
@@ -580,6 +582,9 @@ impl Queue {
                     Some(ytdlp::LineEvent::Plan(total)) => self.set_plan(id, total).await,
                     Some(ytdlp::LineEvent::File(path)) => final_path = Some(path),
                     Some(ytdlp::LineEvent::Phase(name)) => {
+                        if name == "Merger" {
+                            merged = true;
+                        }
                         self.set_processing(id, Some(name)).await
                     }
                     None => {}
@@ -588,7 +593,7 @@ impl Queue {
 
             let _ = stderr_task.await;
             let stderr_text = stderr_buf.lock().await.clone();
-            self.finish(id, final_path, &stderr_text).await;
+            self.finish(id, final_path, &stderr_text, merged).await;
         });
     }
 
@@ -664,8 +669,75 @@ impl Queue {
         }
     }
 
+    /// Aplica los filtros de audio cuando yt-dlp no mezcló nada.
+    ///
+    /// Si el sitio entrega el audio y el vídeo en un solo archivo no hay paso
+    /// de merge, así que el filtro que se le pasa nunca corre. Se aplica aquí
+    /// con ffmpeg: el vídeo se copia y solo se re-codifica el audio. Ante
+    /// cualquier fallo se devuelve la ruta original: mejor una descarga sin el
+    /// ajuste que una descarga perdida.
+    async fn apply_audio_filters(&self, id: u64, path: String) -> Option<String> {
+        let options = {
+            let inner = self.inner.lock().await;
+            inner
+                .jobs
+                .iter()
+                .find(|job| job.id == id)
+                .map(|job| job.options.clone())
+        };
+        let Some(options) = options else {
+            return Some(path);
+        };
+        if !options.needs_audio_reencode() {
+            return Some(path);
+        }
+        let Some((ffmpeg, _)) = crate::engine::ffmpeg() else {
+            return Some(path);
+        };
+        let entrada = std::path::PathBuf::from(&path);
+        let Some(extension) = entrada
+            .extension()
+            .and_then(|ext| ext.to_str())
+            .map(str::to_string)
+        else {
+            return Some(path);
+        };
+        let salida = entrada.with_extension(format!("audio.{extension}"));
+        let args = ytdlp::audio_filter_pass_args(&entrada, &salida, &options);
+
+        self.set_processing(id, Some("AudioFilters".to_string()))
+            .await;
+        let corrido = crate::engine::command(&ffmpeg)
+            .args(&args)
+            .stdin(std::process::Stdio::null())
+            .stdout(std::process::Stdio::null())
+            .stderr(std::process::Stdio::null())
+            .kill_on_drop(true)
+            .status()
+            .await;
+
+        let terminado = matches!(&corrido, Ok(estado) if estado.success());
+        if !terminado {
+            let _ = std::fs::remove_file(&salida);
+            return Some(path);
+        }
+        match std::fs::rename(&salida, &entrada) {
+            Ok(()) => Some(path),
+            Err(_) => {
+                let _ = std::fs::remove_file(&salida);
+                Some(path)
+            }
+        }
+    }
+
     /// Cierra un trabajo y libera su slot para el siguiente pendiente.
-    async fn finish(self: &Arc<Self>, id: u64, final_path: Option<String>, stderr_text: &str) {
+    async fn finish(
+        self: &Arc<Self>,
+        id: u64,
+        final_path: Option<String>,
+        stderr_text: &str,
+        merged: bool,
+    ) {
         // 1) Saca el proceso y recupera el estado actual sin retener el lock.
         let (mut child, previous) = {
             let mut inner = self.inner.lock().await;
@@ -696,6 +768,12 @@ impl Queue {
                 previous,
                 Some(JobStatus::Paused) | Some(JobStatus::Cancelled)
             ) {
+            // Un sitio que entrega audio y vídeo en un solo archivo no pasa por
+            // el merge, así que el filtro de volumen nunca se aplicó.
+            let final_path = match final_path {
+                Some(path) if !merged => self.apply_audio_filters(id, path).await,
+                otro => otro,
+            };
             // En Android, tras publicar, se limpian los acompañantes (subtítulos
             // sueltos, miniaturas, fragmentos) que si no se acumulan en la carpeta
             // privada. En el escritorio no se toca nada: ahí el usuario ve y

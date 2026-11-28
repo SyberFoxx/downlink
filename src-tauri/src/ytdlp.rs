@@ -1,3 +1,4 @@
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
@@ -258,7 +259,7 @@ pub struct DownloadOptions {
 
 impl DownloadOptions {
     /// Filtros de ffmpeg (`-af`) derivados de las opciones.
-    fn audio_filters(&self) -> String {
+    pub(crate) fn audio_filters(&self) -> String {
         let mut parts = Vec::new();
         if let Some(db) = self.volume_db
             && db.abs() > f64::EPSILON
@@ -277,7 +278,7 @@ impl DownloadOptions {
     }
 
     /// ¿Los filtros de audio obligan a re-codificar el stream?
-    fn needs_audio_reencode(&self) -> bool {
+    pub(crate) fn needs_audio_reencode(&self) -> bool {
         !self.audio_filters().is_empty()
     }
 
@@ -351,6 +352,51 @@ fn video_format(height: Option<u32>, container: Option<&str>) -> String {
     } else {
         format!("bv*{limit}+ba/b{limit}")
     }
+}
+
+/// Argumentos de ffmpeg para aplicar los filtros de audio a un archivo que ya
+/// está completo.
+///
+/// Cuando el sitio entrega audio y vídeo en un solo archivo no hay paso de
+/// merge, así que el filtro que se le pasa al Merger nunca corre. Aquí se
+/// aplica igual: el vídeo se copia y solo se re-codifica el audio.
+pub(crate) fn audio_filter_pass_args(
+    input: &Path,
+    output: &Path,
+    options: &DownloadOptions,
+) -> Vec<OsString> {
+    let extension = input
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .unwrap_or_default();
+    let (codec, bitrate) = audio_target(Some(extension));
+    let mut args: Vec<OsString> = vec![
+        "-y".into(),
+        "-hide_banner".into(),
+        "-nostdin".into(),
+        "-i".into(),
+        input.as_os_str().to_os_string(),
+        "-map".into(),
+        "0".into(),
+        // Los datos adjuntos (capítulos de Apple TV, binarios) revientan el muxer.
+        "-dn".into(),
+        "-ignore_unknown".into(),
+        "-c".into(),
+        "copy".into(),
+        "-c:a".into(),
+        codec.into(),
+        "-b:a".into(),
+        bitrate.into(),
+        "-af".into(),
+        options.audio_filters().into(),
+    ];
+    // `-movflags` solo lo entiende el muxer de MP4; en MKV o WEBM no aplica.
+    if matches!(extension, "mp4" | "m4a" | "mov") {
+        args.push("-movflags".into());
+        args.push("+faststart".into());
+    }
+    args.push(output.as_os_str().to_os_string());
+    args
 }
 
 /// Códec y bitrate del audio cuando hay que re-codificarlo.
@@ -1495,6 +1541,57 @@ mod tests {
             .find(|w| w[0] == "--postprocessor-args")
             .expect("falta --postprocessor-args");
         assert!(ppa[1].starts_with("Merger+ffmpeg:-c:v copy -c:a aac"));
+    }
+
+    /// El paso de ffmpeg para los sitios de archivo único: vídeo copiado y
+    /// audio filtrado, en MP4 con `faststart` y en WEBM con Opus.
+    #[test]
+    fn paso_de_audio_copia_el_video_y_filtra_el_sonido() {
+        let options = DownloadOptions {
+            volume_db: Some(4.0),
+            ..Default::default()
+        };
+        let args = audio_filter_pass_args(
+            Path::new("/tmp/video.mp4"),
+            Path::new("/tmp/video.audio.mp4"),
+            &options,
+        );
+        let leidos: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+
+        assert!(leidos.windows(2).any(|w| w == ["-c", "copy"]));
+        assert!(leidos.windows(2).any(|w| w == ["-c:a", "aac"]));
+        assert!(leidos.windows(2).any(|w| w == ["-b:a", "192k"]));
+        assert!(leidos.windows(2).any(|w| w == ["-movflags", "+faststart"]));
+        let filtro = leidos
+            .windows(2)
+            .find(|w| w[0] == "-af")
+            .expect("falta -af");
+        assert_eq!(filtro[1], "volume=4dB,alimiter=limit=0.95:level=0");
+        assert_eq!(leidos.last().unwrap(), "/tmp/video.audio.mp4");
+    }
+
+    #[test]
+    fn paso_de_audio_en_webm_usa_opus_y_sin_movflags() {
+        let options = DownloadOptions {
+            normalize_audio: true,
+            ..Default::default()
+        };
+        let args = audio_filter_pass_args(
+            Path::new("/tmp/video.webm"),
+            Path::new("/tmp/video.audio.webm"),
+            &options,
+        );
+        let leidos: Vec<String> = args
+            .iter()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+
+        assert!(leidos.windows(2).any(|w| w == ["-c:a", "libopus"]));
+        assert!(leidos.windows(2).any(|w| w == ["-b:a", "160k"]));
+        assert!(!leidos.iter().any(|a| a == "-movflags"));
     }
 
     #[test]
