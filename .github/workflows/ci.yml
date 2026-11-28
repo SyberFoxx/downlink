@@ -3,8 +3,9 @@ name: CI
 on:
   push:
     branches: [main]
+  # Sin filtro de rama: un PR apilado sobre otra rama también tiene que correr
+  # los chequeos, o la cadena se mergea sin CI.
   pull_request:
-    branches: [main]
 
 env:
   CARGO_TERM_COLOR: always
