@@ -10,13 +10,13 @@
 </script>
 
 <div
-  class="flex flex-col gap-4 rounded-xl border border-line bg-surface/40 p-4 sm:flex-row"
+  class="flex flex-col gap-4 rounded-2xl border border-line bg-surface/25 p-4 sm:flex-row"
 >
   {#if info.thumbnail}
     <img
       src={info.thumbnail}
       alt=""
-      class="aspect-video w-full shrink-0 rounded-lg bg-surface object-cover sm:w-48"
+      class="aspect-video w-full shrink-0 rounded-xl bg-surface object-cover sm:w-48"
     />
   {:else}
     <div
@@ -57,7 +57,7 @@
 
     <div class="mt-auto flex items-center justify-end gap-2 pt-3">
       {#if info.heights.length > 0}
-        <span class="rounded-full border border-line px-2 py-0.5 text-[10px] text-ink-muted">
+        <span class="rounded-md border border-line px-2 py-0.5 text-[10px] text-ink-muted">
           hasta {info.heights[0]}p
         </span>
       {/if}

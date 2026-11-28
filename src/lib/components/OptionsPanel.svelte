@@ -153,7 +153,7 @@
   }
 </script>
 
-<section class="mt-3 overflow-hidden rounded-xl border border-line bg-surface/30">
+<section class="mt-3 overflow-hidden rounded-2xl border border-line bg-surface/25">
   <!-- Pestañas + presets -->
   <div
     class="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5"
@@ -178,7 +178,7 @@
     <div class="flex flex-wrap gap-1.5">
       {#each presetIds as id (id)}
         <button
-          class="tap rounded-full border px-2.5 py-1 text-[11px] transition-colors {activePreset ===
+          class="tap rounded-md border px-2 py-1 text-[11px] transition-colors {activePreset ===
           id
             ? 'border-accent/60 bg-accent/10 text-accent-soft'
             : 'border-line text-ink-soft hover:border-line-strong hover:text-ink'}"
@@ -191,10 +191,10 @@
   </div>
 
   <!-- Opciones -->
-  <div class="grid grid-cols-2 gap-x-6 gap-y-4 px-4 py-4">
+  <div class="grid grid-cols-1 gap-x-6 gap-y-4 px-4 py-4 sm:grid-cols-2">
     {#if options.mode === "video"}
       <div>
-        <span class="mb-1 block text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="mb-1 block text-[11px] font-medium text-ink-muted"
           >Calidad</span
         >
         <select
@@ -211,7 +211,7 @@
       </div>
 
       <div>
-        <span class="mb-1 block text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="mb-1 block text-[11px] font-medium text-ink-muted"
           >Contenedor</span
         >
         <select
@@ -228,7 +228,7 @@
       </div>
     {:else}
       <div>
-        <span class="mb-1 block text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="mb-1 block text-[11px] font-medium text-ink-muted"
           >Formato</span
         >
         <select
@@ -243,7 +243,7 @@
       </div>
 
       <div>
-        <span class="mb-1 block text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="mb-1 block text-[11px] font-medium text-ink-muted"
           >Calidad</span
         >
         <select
@@ -262,7 +262,7 @@
     <!-- Volumen -->
     <div class="col-span-2">
       <div class="mb-1.5 flex items-baseline justify-between">
-        <span class="text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="text-[11px] font-medium text-ink-muted"
           >Volumen</span
         >
         <span class="font-mono text-xs text-ink-soft">
@@ -323,7 +323,7 @@
     <!-- Recorte -->
     <div class="col-span-2 border-t border-line/40 pt-3">
       <div class="mb-1.5 flex items-baseline justify-between">
-        <span class="text-[11px] uppercase tracking-wide text-ink-muted"
+        <span class="text-[11px] font-medium text-ink-muted"
           >Recorte</span
         >
         {#if options.clipStart != null || clipStartText || clipEndText}
@@ -384,7 +384,7 @@
       <div class="col-span-2 border-t border-line/40 pt-3">
         <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
           <label
-            class="tap flex cursor-pointer items-center gap-2 text-[11px] uppercase tracking-wide text-ink-muted"
+            class="tap flex cursor-pointer items-center gap-2 text-[11px] font-medium text-ink-muted"
           >
             <input
               type="checkbox"
@@ -430,7 +430,7 @@
     <div class="col-span-2 border-t border-line/40 pt-3">
       <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
         <label
-          class="tap flex cursor-pointer items-center gap-2 text-[11px] uppercase tracking-wide text-ink-muted"
+          class="tap flex cursor-pointer items-center gap-2 text-[11px] font-medium text-ink-muted"
         >
           <input
             type="checkbox"
@@ -504,11 +504,11 @@
 
   <!-- Pie: resumen + descargar -->
   <div
-    class="flex items-center justify-between gap-4 border-t border-line/70 bg-canvas/40 px-4 py-2.5"
+    class="flex items-center justify-between gap-4 border-t border-line/70 bg-surface/20 px-4 py-3"
   >
     <span class="truncate text-xs text-ink-muted">{summary}</span>
     <button
-      class="tap flex shrink-0 items-center gap-1.5 rounded-md bg-accent px-3.5 py-1.5 text-sm font-medium text-accent-ink shadow-sm shadow-accent/30 transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+      class="tap flex shrink-0 items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
       disabled={starting || disabled}
       onclick={onDownload}
     >

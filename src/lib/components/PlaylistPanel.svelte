@@ -19,12 +19,12 @@
   let allSelected = $derived(selected.size === count);
 </script>
 
-<section class="mt-3 overflow-hidden rounded-xl border border-line bg-surface/30">
+<section class="mt-3 overflow-hidden rounded-2xl border border-line bg-surface/25">
   <div
     class="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-2.5"
   >
     <div class="flex items-baseline gap-2">
-      <h2 class="text-sm font-medium text-ink-strong">Vídeos de la playlist</h2>
+      <h2 class="text-[13px] font-medium text-ink-strong">Vídeos de la playlist</h2>
       <span class="text-xs text-ink-faint">{selected.size} de {count} seleccionados</span>
     </div>
     <button

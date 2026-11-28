@@ -90,9 +90,9 @@
   }
 </script>
 
-<div class="mx-auto max-w-2xl px-10 py-12">
+<div class="mx-auto max-w-[1040px] px-6 py-10 md:px-10">
   <header class="mb-8">
-    <h1 class="text-2xl font-semibold tracking-tight text-ink">Apariencia</h1>
+    <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-ink">Apariencia</h1>
     <p class="mt-1 text-sm text-ink-muted">
       Dale tu toque: tema, color de acento e imagen de fondo.
     </p>
@@ -100,7 +100,7 @@
 
   <!-- Tema -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Tema</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Tema</h2>
     <p class="mb-4 text-xs text-ink-muted">
       «Automático» sigue el modo claro/oscuro del sistema y, si encuentra una
       paleta de pywal o wallust, imita los colores de tu escritorio.
@@ -108,7 +108,7 @@
 
     <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <button
-        class="rounded-lg border p-2 text-left transition-colors {activeId ===
+        class="rounded-xl border p-2 text-left transition-colors {activeId ===
         'system'
           ? 'border-accent/60 bg-accent/5'
           : 'border-line hover:border-line-strong'}"
@@ -145,7 +145,7 @@
       {#each ["downlink-dark", "downlink-light"] as id (id)}
         {@const t = preview(id)}
         <button
-          class="rounded-lg border p-2 text-left transition-colors {activeId ===
+          class="rounded-xl border p-2 text-left transition-colors {activeId ===
           id
             ? 'border-accent/60 bg-accent/5'
             : 'border-line hover:border-line-strong'}"
@@ -185,7 +185,7 @@
       ] as id (id)}
         {@const t = preview(id)}
         <button
-          class="rounded-lg border p-2 text-left transition-colors {activeId ===
+          class="rounded-xl border p-2 text-left transition-colors {activeId ===
           id
             ? 'border-accent/60 bg-accent/5'
             : 'border-line hover:border-line-strong'}"
@@ -217,7 +217,7 @@
 
   <!-- Acento -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Color de acento</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Color de acento</h2>
     <p class="mb-4 text-xs text-ink-muted">
       Se usa en botones, foco y barras de progreso. Déjalo en «Del tema» para
       usar el del tema elegido.
@@ -236,12 +236,14 @@
       {#each ACCENTS as color (color)}
         <button
           aria-label={`Acento ${color}`}
-          class="tap tap-center size-6 rounded-full transition-transform hover:scale-110"
+          class="tap tap-center size-6 rounded-full transition-colors"
           onclick={() => theme.setAccent(color)}
         >
+          <!-- `block`: sin esto el span es en línea y `size-6` no aplica
+               (los círculos salían como barras de 1 px). -->
           <span
-            class="size-6 rounded-full border {settings.value.theme.accent ===
-            color
+            class="block size-6 rounded-full border {settings.value.theme
+              .accent === color
               ? 'border-ink ring-2 ring-accent/50'
               : 'border-line'}"
             style="background:{color}"
@@ -270,7 +272,7 @@
 
   <!-- Fondo -->
   <section class="mb-8">
-    <h2 class="mb-1 text-sm font-medium text-ink-strong">Imagen de fondo</h2>
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Imagen de fondo</h2>
     <p class="mb-4 text-xs text-ink-muted">
       {#if isAndroid()}
         Una imagen de tu galería por detrás de los paneles. Se guarda una copia
@@ -362,13 +364,13 @@
   <!-- Escritorio -->
   {#if !isAndroid()}
     <section class="mb-8">
-      <h2 class="mb-1 text-sm font-medium text-ink-strong">Escritorio</h2>
+      <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Escritorio</h2>
       <p class="mb-4 text-xs text-ink-muted">
         Si usas pywal o wallust (típico en Hyprland y otros escritorios), Downlink
         puede adoptar la paleta que generan a partir de tu fondo.
       </p>
 
-      <div class="rounded-lg border border-line bg-surface/30 px-3.5 py-3 text-sm">
+      <div class="rounded-2xl border border-line bg-surface/25 px-3.5 py-3 text-sm">
         {#if theme.palette}
           <div class="flex items-center justify-between">
             <span class="text-ink-muted">Paleta detectada</span>
