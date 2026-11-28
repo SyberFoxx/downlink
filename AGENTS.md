@@ -126,12 +126,15 @@ El frontend también soporta `npm run dev` (Vite solo, sin shell nativo — los 
 
 ### Bump de versión
 
-Actualiza **cuatro** sitios (no hay script, hazlo a mano):
+Actualiza estos sitios (no hay script, hazlo a mano):
 
 1. `package.json` → `"version"`
-2. `src-tauri/tauri.conf.json` → `"version"`
-3. `src-tauri/Cargo.toml` → `version = "x.y.z"`
-4. `src/lib/components/Sidebar.svelte` → texto del pie (`vX.Y.Z-dev`)
+2. `package-lock.json` → `"version"` en la raíz y en `packages[""]`
+3. `src-tauri/tauri.conf.json` → `"version"`
+4. `src-tauri/Cargo.toml` → `version = "x.y.z"` (`Cargo.lock` se actualiza solo con `cargo check`)
+
+La versión de la interfaz **no** se escribe a mano: el pie de la barra lateral la pide al backend
+(`app_version`), así que `Cargo.toml` es la única fuente.
 
 Y añade la entrada correspondiente en `CHANGELOG.md` (formato Keep a Changelog, en español).
 
@@ -445,12 +448,20 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 ## Cosas específicas del entorno y del motor
 
-- **Wayland + NVIDIA**: `lib.rs` define `WEBKIT_DISABLE_DMABUF_RENDERER=1` al arrancar (Linux). Sin esto, WebKitGTK falla con `Error 71 (Protocol error)`. No lo quites.
+- **Wayland + NVIDIA**: `lib.rs` ya **no** fuerza `WEBKIT_DISABLE_DMABUF_RENDERER`. El parche viejo
+  existía por `Error 71 (Protocol error)` en WebKitGTK antiguos, pero desactivar dmabuf obliga a
+  pintar por memoria compartida y en Wayland el scroll y los arrastres se sienten a pocos fps.
+  Con WebKitGTK 2.54 el renderer funciona (verificado en Wayland con NVIDIA GB206). Si reaparece el
+  error o la ventana sale en blanco, `DOWNLINK_NO_DMABUF=1` recupera el parche; `WEBKIT_DISABLE_DMABUF_RENDERER`
+  definida por el usuario siempre manda.
 - **YouTube anti-bot**: requiere cookies + runtime JS (node/deno) + solver EJS (`--remote-components ejs:github`, solo en dominios de YouTube). Los errores se traducen a mensajes que apuntan a Ajustes. En Android el runtime JS es QuickJS (empaquetado) y las cookies hay que importarlas desde un `cookies.txt` de escritorio.
 - **ffmpeg**: obligatorio para convertir formatos y aplicar filtros de audio.
 - Variables de entorno útiles (override, sobre todo en tests): `DOWNLINK_YTDLP` y `DOWNLINK_FFMPEG` (rutas de los binarios), `DOWNLINK_JS_RUNTIME` (runtime forzado), `WEBKIT_DISABLE_DMABUF_RENDERER`.
 - **Config y ajustes persistidos**: `settings.json` y `history.json` dentro de `app_config_dir()` (en Linux, `~/.config/<bundle-id>/`; en Android, `Android/data/<id>/files/`).
 - Los archivos se descargan en `download_dir()` con patrón `%(title)s [%(id)s].%(ext)s`.
+- **Rendimiento**: el reordenamiento de la cola mide los centros de las filas **una vez** al empezar
+  el arrastre y calcula como mucho un frame por movimiento (`requestAnimationFrame`). No vuelvas a
+  `getBoundingClientRect()` dentro de `pointermove`: fuerza un reflow por evento.
 - **`dragDropEnabled: false`** en `tauri.conf.json`: con el drop nativo de Tauri activo el
   webview no dispara el drag & drop HTML5 interno (rompe el reordenamiento de la cola, sobre
   todo en Windows). El arrastre de enlaces se resuelve en HTML5 en `DownloadsView`.

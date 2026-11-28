@@ -107,12 +107,20 @@ impl RuntimeFlags {
     }
 }
 
-/// Workaround: WebKitGTK con drivers NVIDIA propietarios choca en Wayland con
-/// "Error 71 (Protocol error)" al usar el renderer dmabuf. Lo deshabilitamos al
-/// arrancar (antes de inicializar GTK), salvo que el usuario ya lo haya definido.
+/// Histórico: WebKitGTK con el driver NVIDIA propietario rompía en Wayland con
+/// «Error 71 (Protocol error)» al usar el renderer dmabuf, así que la app lo
+/// desactivaba **siempre**. Pero sin dmabuf WebKit pinta por memoria compartida
+/// y en Wayland eso se nota: desplazarse y arrastrar va a pocos fps.
+///
+/// Con WebKitGTK 2.54 el renderer funciona (probado en Wayland con NVIDIA GB206),
+/// así que se deja el que elija WebKit. Si en otra máquina vuelve el error o la
+/// ventana sale en blanco, `DOWNLINK_NO_DMABUF=1` recupera el parche anterior.
 #[cfg(target_os = "linux")]
 fn apply_webkit_workarounds() {
-    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_some() {
+        return;
+    }
+    if std::env::var_os("DOWNLINK_NO_DMABUF").is_some() {
         // SAFETY: corre al inicio del proceso, antes de init de GTK/WebKit y sin
         // otros threads en ejecución.
         unsafe { std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1") };

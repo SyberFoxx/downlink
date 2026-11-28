@@ -29,6 +29,9 @@
 
   let dragId = $state<number | null>(null);
   let dragOverId = $state<number | null>(null);
+  let dragCenters: { id: number; center: number }[] = [];
+  let pendingY: number | null = null;
+  let frame = 0;
   let listEl = $state<HTMLElement | null>(null);
 
   let active = $derived(
@@ -65,24 +68,39 @@
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
     dragId = id;
     dragOverId = id;
+    // Los centros se miden una sola vez: leer el layout de cada fila en cada
+    // `pointermove` fuerza un reflow por movimiento y se siente como un tirón.
+    dragCenters = [];
+    if (listEl) {
+      for (const row of listEl.querySelectorAll<HTMLElement>("[data-job-id]")) {
+        const rowId = Number(row.dataset.jobId);
+        if (!queuedIds().includes(rowId)) continue;
+        const box = row.getBoundingClientRect();
+        dragCenters.push({ id: rowId, center: box.top + box.height / 2 });
+      }
+    }
   }
 
   function handleReorderMove(event: PointerEvent) {
-    if (dragId === null || !listEl) return;
-    let closest: number | null = null;
-    let closestDistance = Number.POSITIVE_INFINITY;
-    const queued = queuedIds();
-    for (const row of listEl.querySelectorAll<HTMLElement>("[data-job-id]")) {
-      const id = Number(row.dataset.jobId);
-      if (!queued.includes(id)) continue;
-      const box = row.getBoundingClientRect();
-      const distance = Math.abs(event.clientY - (box.top + box.height / 2));
-      if (distance < closestDistance) {
-        closestDistance = distance;
-        closest = id;
+    if (dragId === null) return;
+    // Un cálculo por frame como mucho, no uno por evento.
+    pendingY = event.clientY;
+    if (frame !== 0) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      const y = pendingY;
+      if (y === null) return;
+      let closest: number | null = null;
+      let closestDistance = Number.POSITIVE_INFINITY;
+      for (const row of dragCenters) {
+        const distance = Math.abs(y - row.center);
+        if (distance < closestDistance) {
+          closestDistance = distance;
+          closest = row.id;
+        }
       }
-    }
-    if (closest !== null) dragOverId = closest;
+      if (closest !== null) dragOverId = closest;
+    });
   }
 
   function handleReorderEnd(event: PointerEvent) {
@@ -90,6 +108,12 @@
     const target = dragOverId;
     dragId = null;
     dragOverId = null;
+    dragCenters = [];
+    pendingY = null;
+    if (frame !== 0) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
     if (source === null || target === null) return;
     if ((event.currentTarget as HTMLElement).hasPointerCapture(event.pointerId)) {
       (event.currentTarget as HTMLElement).releasePointerCapture(event.pointerId);
