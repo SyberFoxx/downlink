@@ -85,19 +85,22 @@
   }
 </script>
 
-<div class="relative mx-auto max-w-3xl px-10 py-12">
-  <header class="mb-8">
-    <h1 class="text-2xl font-semibold tracking-tight text-ink">Descargar</h1>
-    <p class="mt-1 text-sm text-ink-muted">
-      Pega o arrastra enlaces de YouTube, TikTok, Instagram y +1800 sitios
-      soportados
+<div class="relative mx-auto max-w-[1040px] px-6 py-10 md:px-10">
+  <header class="mb-7">
+    <h1 class="text-[28px] font-semibold leading-tight tracking-tight text-ink">
+      Descargar
+    </h1>
+    <p class="mt-1.5 max-w-[46ch] text-sm leading-relaxed text-ink-muted">
+      Pega o arrastra un enlace: YouTube, TikTok, Instagram y +1800 sitios
     </p>
   </header>
 
-  <!-- Input de URL -->
-  <div class="relative">
+  <!-- Campo de enlace: el bloque protagonista de la vista. -->
+  <div
+    class="relative rounded-2xl border border-line bg-surface/40 p-2 transition-colors focus-within:border-accent/70 focus-within:bg-surface/60"
+  >
     <svg
-      class="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
+      class="pointer-events-none absolute left-5 top-1/2 size-[18px] -translate-y-1/2 text-ink-muted"
       fill="none"
       viewBox="0 0 24 24"
       stroke="currentColor"
@@ -110,7 +113,7 @@
       aria-label="Enlace del vídeo a descargar"
       bind:value={downloads.url}
       placeholder="https://www.youtube.com/watch?v=..."
-      class="tap w-full rounded-lg border border-line bg-surface/50 py-3 pl-10 pr-28 text-sm text-ink outline-none transition-colors placeholder:text-ink-faint focus:border-accent"
+      class="tap h-12 w-full rounded-xl bg-transparent pl-10 pr-32 text-[15px] text-ink outline-none placeholder:text-ink-faint"
       onkeydown={(e) => {
         if (e.key === "Enter") analyze();
       }}
@@ -127,7 +130,7 @@
       }}
     />
     <button
-      class="tap tap-center absolute right-1.5 top-1.5 bottom-1.5 max-md:top-1/2 max-md:bottom-auto max-md:-translate-y-1/2 rounded-md bg-accent px-4 text-sm font-medium text-accent-ink shadow-sm shadow-accent/30 transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
+      class="tap tap-center absolute right-2.5 top-1/2 h-10 -translate-y-1/2 rounded-lg bg-accent px-5 text-sm font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:cursor-not-allowed disabled:opacity-40"
       disabled={probing || !downloads.url.trim()}
       onclick={() => analyze()}
     >
@@ -145,15 +148,20 @@
     </button>
   </div>
 
-  <p class="mt-2 text-xs text-ink-faint">
-    <span class="max-md:hidden"
-      >Tip: pega uno o varios enlaces con <span class="font-mono text-ink-muted"
-        >Ctrl+V</span
-      >, o arrástralos directamente a la ventana</span
-    >
-    <span class="md:hidden"
-      >Pega uno o varios enlaces, o compártelos desde otra app</span
-    >
+  <p class="mt-2.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
+    <span class="max-md:hidden">
+      Pega uno o varios enlaces con
+      <kbd
+        class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+        >Ctrl</kbd
+      >
+      <kbd
+        class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+        >V</kbd
+      >
+      o arrástralos a la ventana
+    </span>
+    <span class="md:hidden">Pega enlaces o compártelos desde otra app</span>
   </p>
 
   <!-- Enlaces añadiéndose a la cola -->

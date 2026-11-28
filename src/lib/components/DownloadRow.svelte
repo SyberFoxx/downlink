@@ -86,7 +86,7 @@
 </script>
 
 {#snippet progressBar()}
-  <div class="h-1.5 overflow-hidden rounded-full bg-elevated">
+  <div class="h-1 overflow-hidden rounded-full bg-elevated">
     {#if indeterminate}
       <div class="progress-indeterminate h-full w-1/3 rounded-full bg-warn"></div>
     {:else}
@@ -99,14 +99,29 @@
 {/snippet}
 
 <div
-  class="rounded-xl border bg-surface/40 px-4 py-3 transition-colors {dragging
-    ? 'border-accent/70 opacity-60'
+  class="group relative px-4 py-3 transition-colors {dragging
+    ? 'opacity-50'
     : dragOver
-      ? 'border-accent/50'
-      : 'border-line'}"
+      ? 'bg-surface/60'
+      : 'hover:bg-surface/30'}"
   data-job-id={job.id}
   role="listitem"
 >
+  <!-- Riel de estado: la firma de la cola. Un trazo de 2 px que se lee de un
+       vistazo al recorrer la lista, sin badges ni colores por todos lados. -->
+  <span
+    class="absolute inset-y-0 left-0 w-0.5 {status === 'downloading' ||
+    status === 'processing'
+      ? 'bg-accent'
+      : status === 'done'
+        ? 'bg-ok/60'
+        : status === 'error'
+          ? 'bg-danger/60'
+          : status === 'paused'
+            ? 'bg-warn/60'
+            : 'bg-line'}"
+    aria-hidden="true"
+  ></span>
   <div class="flex items-center gap-3">
     <!-- Indicador de estado -->
     {#if status === "queued"}
@@ -184,7 +199,7 @@
 
     <!-- Título y estado -->
     <div class="min-w-0 flex-1">
-      <p class="truncate text-sm text-ink">{job.title}</p>
+      <p class="truncate text-[13px] font-medium text-ink">{job.title}</p>
       <p class="mt-0.5 truncate text-[11px] text-ink-faint">{subtitle}</p>
 
       {#if status === "downloading"}
