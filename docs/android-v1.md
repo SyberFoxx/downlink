@@ -314,7 +314,10 @@ navegador real a 390×844.
       entre descargar ya (como pegar el enlace en la consola) o dejar la vista
       previa. Verificado en navegador simulando el WebView de Android, incluido el
       arranque desde cero (el enlace espera al otro lado y la app lo recoge).
-- [ ] Reordenar la cola con **gestos** (Pointer Events) en vez de HTML5 drag & drop.
+- [x] Reordenar la cola con **gestos** (Pointer Events) en vez de HTML5 drag & drop:
+      el asa captura el puntero, `touch-none` evita que la lista se desplace a la
+      vez, la fila más cercana al dedo marca el destino y las flechas del teclado
+      mueven el trabajo en escritorio.
 - [x] Puente nativo del *share intent* (`intent-filter` + JNI). Ver 2.7.
 
 ### Fase B — Andamiaje Android

@@ -11,33 +11,36 @@
 
   interface Props {
     job: QueueJob;
-    /** Es un trabajo pendiente y se puede reordenar arrastrándolo. */
+    /** Es un trabajo pendiente y se puede reordenar. */
     reorderable: boolean;
     dragging: boolean;
+    /** El puntero está sobre esta fila durante un reordenamiento. */
+    dragOver: boolean;
     onPause: (id: number) => void;
     onResume: (id: number) => void;
     onCancel: (id: number) => void;
     onRetry: (id: number) => void;
     onReveal: (job: QueueJob) => void;
-    onDragStart: (id: number, e: DragEvent) => void;
-    onDragOver: (id: number, e: DragEvent) => void;
-    onDrop: (id: number, e: DragEvent) => void;
-    onDragEnd: () => void;
+    onReorderStart: (id: number, e: PointerEvent) => void;
+    onReorderMove: (e: PointerEvent) => void;
+    onReorderEnd: (e: PointerEvent) => void;
+    onReorderKey: (id: number, direction: -1 | 1) => void;
   }
 
   let {
     job,
     reorderable,
     dragging,
+    dragOver,
     onPause,
     onResume,
     onCancel,
     onRetry,
     onReveal,
-    onDragStart,
-    onDragOver,
-    onDrop,
-    onDragEnd,
+    onReorderStart,
+    onReorderMove,
+    onReorderEnd,
+    onReorderKey,
   }: Props = $props();
 
   const STATUS_LABEL: Record<JobStatus, string> = {
@@ -98,27 +101,45 @@
 <div
   class="rounded-xl border bg-surface/40 px-4 py-3 transition-colors {dragging
     ? 'border-accent/70 opacity-60'
-    : 'border-line'}"
-  draggable={reorderable}
-  ondragstart={(e) => onDragStart(job.id, e)}
-  ondragover={(e) => onDragOver(job.id, e)}
-  ondrop={(e) => {
-    e.preventDefault();
-    e.stopPropagation();
-    onDrop(job.id, e);
-  }}
-  ondragend={onDragEnd}
+    : dragOver
+      ? 'border-accent/50'
+      : 'border-line'}"
+  data-job-id={job.id}
   role="listitem"
 >
   <div class="flex items-center gap-3">
     <!-- Indicador de estado -->
     {#if status === "queued"}
       {#if reorderable}
-        <span class="shrink-0 cursor-grab text-ink-faint active:cursor-grabbing" title="Arrastra para reordenar">
+        <!--
+          Pointer Events y no arrastre HTML5: en una pantalla táctil no existe
+          `dragstart`. El botón captura el puntero, así que sigue recibiendo los
+          movimientos aunque salga de la fila; `touch-none` evita que la lista se
+          desplace a la vez. Con teclado, las flechas mueven el trabajo.
+        -->
+        <button
+          type="button"
+          class="tap grid size-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-ink-faint transition-colors hover:text-ink-soft focus-visible:text-accent-soft active:cursor-grabbing"
+          aria-label="Mover {job.title} en la cola"
+          title="Arrastra para reordenar (o usa las flechas)"
+          onpointerdown={(e) => onReorderStart(job.id, e)}
+          onpointermove={onReorderMove}
+          onpointerup={onReorderEnd}
+          onpointercancel={onReorderEnd}
+          onkeydown={(e) => {
+            if (e.key === "ArrowUp") {
+              e.preventDefault();
+              onReorderKey(job.id, -1);
+            } else if (e.key === "ArrowDown") {
+              e.preventDefault();
+              onReorderKey(job.id, 1);
+            }
+          }}
+        >
           <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 9h16.5m-16.5 6.75h16.5" />
           </svg>
-        </span>
+        </button>
       {:else}
         <span class="grid size-6 shrink-0 place-items-center text-ink-muted">
           <svg class="size-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
