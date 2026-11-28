@@ -19,6 +19,9 @@ encima de uno firmado. Android no acepta una actualización con otra clave.
 
 ## Cada versión
 
+0. **Mirar la auditoría de dependencias**: el job ignora una lista concreta de
+   avisos transitivos (Tauri/GTK y reqwest) que este repo no puede arreglar por
+   su cuenta. Si aparece uno **nuevo**, el CI falla: tratalo antes de publicar.
 1. **Mergear los PRs** en `main`. Con `#27` (rustfmt) dentro, el resto de la
    cadena se reapunta sola.
 2. **Subir la versión** en los cuatro sitios —no hay script— y añadir la entrada
