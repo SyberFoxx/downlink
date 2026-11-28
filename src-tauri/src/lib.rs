@@ -1,3 +1,4 @@
+mod app_update;
 mod engine;
 mod foreground;
 mod history;
@@ -324,6 +325,16 @@ fn app_version() -> &'static str {
     env!("CARGO_PKG_VERSION")
 }
 
+/// Busca una versión nueva de la app publicada en GitHub.
+///
+/// Devuelve `None` si ya se está al día. Un fallo (sin red, API caída) llega
+/// como error para que la interfaz pueda callarlo o mostrarlo, nunca para
+/// impedir que la app arranque.
+#[tauri::command]
+async fn check_app_update() -> Result<Option<app_update::AppUpdate>, String> {
+    app_update::check(env!("CARGO_PKG_VERSION")).await
+}
+
 /// Lee la imagen de fondo y la devuelve como `data:` URL lista para CSS.
 #[tauri::command]
 async fn read_wallpaper(path: String) -> Result<String, String> {
@@ -548,6 +559,7 @@ pub fn run() {
             update_js_runtime,
             engine_update_state,
             app_version,
+            check_app_update,
             read_wallpaper,
             read_system_palette,
             default_download_dir,
