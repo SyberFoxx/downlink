@@ -20,6 +20,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - Los presets de paleta de Apariencia van en **una sola rejilla**, sin el hueco vacío que se veía en pantalla estrecha
 
 ### Fixed
+- **La cola, el historial y los ajustes ya no se pueden quedar a medias**: se guardan en un archivo temporal y se renombran de golpe sobre el original, que es la única operación atómica en Android. Si el sistema mata la app a mitad del guardado (o se corta la corriente) queda la versión anterior entera; antes el archivo quedaba truncado y se descartaba en silencio al abrir, con la cola, el historial o los ajustes perdidos
 - **El desenfoque del fondo ya funciona en Android**: se había desactivado por completo en móvil con un `filter: none`; ahora el control de desenfoque hace su trabajo también en el teléfono
 - El desplegable de **calidad** ya no envía la cadena `"null"`: usa un valor centinela para «la mejor calidad», así que la opción elegida es la que realmente se aplica
 - Un **`NoSuchMethodError` al terminar una descarga en Android** cerraba la app: la firma JNI del servicio no coincidía con la del método Kotlin. Las firmas ahora se comprueban y se separan las llamadas con argumentos de las que no los llevan
