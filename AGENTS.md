@@ -101,6 +101,7 @@ npm run tauri dev
 
 # Chequeos (ejecútalos antes de commitear)
 npm run check                                  # svelte-check (tipos)
+npm test                                       # tests de frontend (Vitest)
 npm run build                                  # build del frontend
 cd src-tauri && cargo fmt --all                # formatea
 cd src-tauri && cargo clippy --all-targets -- -D warnings   # lints (deben estar limpios)
@@ -343,6 +344,10 @@ La interfaz **no usa colores de Tailwind directamente**: usa *tokens* semántico
 - **Al programar usa siempre los tokens**, nunca `gray-*`/`violet-*`/`red-*`… Si
   necesitas un color nuevo, añade el token en los tres sitios: `themes.ts`
   (`ThemeTokens` + `TOKEN_VARS`), el `@theme inline` de `app.css` y los 10 temas.
+- **Contraste medido, no a ojo**: `src/lib/themes.contraste.test.ts` audita cada
+  tema contra WCAG AA (4.5:1 en el texto legible; 3:1 en `inkFaint`, reservado a
+  deshabilitados y notas). Si tocás un token de texto, `npm test` lo verifica.
+  El documento maestro vive en `design-system/downlink/MASTER.md`.
 - `themes.ts` es el **catálogo** (10 temas, cada uno con su `appearance` dark/light y
   sus tokens). Añadir un tema es añadir un objeto a `THEMES`.
 - `theme.svelte.ts` es el **estado reactivo**: carga los ajustes, sigue el modo
@@ -455,7 +460,20 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 
 1. **El merge de yt-dlp usa `-c copy`** → no acepta filtros de audio (`-af`). Por eso:
    - Audio: filtros vía `--postprocessor-args "ExtractAudio+ffmpeg:-af …"`.
-   - Video: filtros obligan a `--recode-video <cont> --postprocessor-args "VideoConvertor+ffmpeg:-af …"` (re-codifica; se avisa en la UI).
+   - Video: los filtros se aplican en el **Merger**:
+     `Merger+ffmpeg:-c:v copy -c:a aac -b:a 192k -af …`. Las opciones de
+     `--postprocessor-args` se añaden **después** de las del postprocesador
+     (`FFmpegPostProcessor.real_run_ffmpeg`), así que `-c:a` gana al `-c copy`
+     interno y el vídeo se copia bit a bit. **No vuelvas a `--recode-video`**:
+     ese postprocesador arma ffmpeg **sin `-c copy`** y re-codifica el vídeo
+     entero con sus valores por defecto (libx264 CRF 23) solo para tocar el
+     audio.
+   - **Sitios de archivo único** (audio y vídeo juntos, sin merge): la cola
+     aplica el filtro después con ffmpeg (`ytdlp::audio_filter_pass_args`),
+     copiando el vídeo. Si ffmpeg falla, se conserva el archivo original.
+   - La ganancia de volumen va seguida de `alimiter=limit=0.95:level=0`:
+     `volume=+XdB` a pelo recorta los picos (audio normalizado cerca de 0 dBFS)
+     y eso suena a saturación.
 2. **MP4 poco compatible por defecto** (yt-dlp puede elegir AV1+Opus): con contenedor MP4 se fuerza `-S vcodec:h264,acodec:aac`.
 3. **«Original (sin recomprimir)» + filtros** es imposible (los filtros exigen re-codificar): el backend fuerza `m4a` y la UI desactiva el control de volumen para ese caso.
 4. **`volume=0` no debe generar filtro** (evita re-codificar de más).
@@ -555,7 +573,7 @@ Resumen:
 ## Al terminar un cambio
 
 1. `cargo fmt` + `clippy -D warnings` + `cargo test` limpios.
-2. `npm run check` y `npm run build` sin errores.
+2. `npm run check`, `npm test` y `npm run build` sin errores.
 3. Si toca código `#[cfg(target_os = "android")]`, `cargo check --target aarch64-linux-android`.
 4. Actualiza `CHANGELOG.md` si es un cambio visible para el usuario.
 5. Si toca arquitectura/comandos/convenciones, **actualiza este `AGENTS.md`**.

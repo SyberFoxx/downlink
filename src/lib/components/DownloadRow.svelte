@@ -61,6 +61,7 @@
     FixupM3u8: "Ajustando el vídeo",
     FixupStretched: "Ajustando la duración",
     MoveFiles: "Guardando el archivo",
+    AudioFilters: "Ajustando el audio",
   };
 
   /** Stream que se está bajando (una descarga con mezcla baja dos). */

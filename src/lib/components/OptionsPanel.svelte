@@ -485,9 +485,9 @@
     </div>
 
     {#if reencodes}
-      <p class="col-span-2 text-[11px] text-warn/90">
-        El ajuste de volumen en video requiere re-codificar (más lento y con leve
-        pérdida de calidad).
+      <p class="col-span-2 text-[11px] text-ink-faint">
+        El volumen se aplica al audio. La imagen se copia tal cual —no se
+        re-codifica— y un limitador evita que la subida sature.
       </p>
     {:else if mp4Blocked}
       <p class="col-span-2 text-[11px] text-ink-faint">
