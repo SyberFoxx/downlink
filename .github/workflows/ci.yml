@@ -85,6 +85,8 @@ jobs:
       - uses: rustsec/audit-check@v2
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          # El `Cargo.lock` vive en `src-tauri/`, no en la raíz del repo.
+          working-directory: src-tauri
 
   rust:
     name: Rust (fmt + clippy) — ${{ matrix.os }}
