@@ -5,7 +5,7 @@ Todo lo notable de Downlink se documenta aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## [Unreleased]
+## [1.0.0] - 2026-11-28
 
 ### Added
 - **Android (arm64)**: la app ya funciona en el teléfono. Los motores (**yt-dlp, ffmpeg, ffprobe, Python y QuickJS**) van empaquetados dentro del APK, así que no hay que instalar nada aparte; los archivos terminados se publican en la **galería del dispositivo** (MediaStore) y se abren con el visor del sistema
