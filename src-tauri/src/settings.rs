@@ -391,7 +391,8 @@ pub fn save(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     }
     let json = serde_json::to_string_pretty(settings)
         .map_err(|e| format!("No se pudo serializar la configuración: {e}"))?;
-    std::fs::write(&path, json).map_err(|e| format!("No se pudo guardar la configuración: {e}"))
+    crate::persist::write(&path, &json)
+        .map_err(|e| format!("No se pudo guardar la configuración: {e}"))
 }
 
 /// Carpeta elegida por el usuario, si la hay (ignora cadenas vacías).

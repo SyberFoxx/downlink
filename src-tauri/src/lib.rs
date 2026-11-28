@@ -2,6 +2,7 @@ mod engine;
 mod foreground;
 mod history;
 mod media_store;
+mod persist;
 mod queue;
 mod queue_store;
 mod settings;
