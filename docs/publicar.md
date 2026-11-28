@@ -14,8 +14,10 @@ repositorio (Settings → Secrets and variables → Actions):
 | `ANDROID_KEY_ALIAS` | alias de la clave |
 | `ANDROID_KEY_PASSWORD` | contraseña de la clave |
 
-Sin ellos el APK sale **sin firmar**: se puede inspeccionar, pero no instalar
-encima de uno firmado. Android no acepta una actualización con otra clave.
+Sin ellos Gradle genera un APK **sin firmar**, que Android no instala: el
+workflow lo detecta y **no lo publica** (mejor una release sin APK que una con
+un archivo que no abre). Android tampoco acepta una actualización firmada con
+otra clave, así que el keystore se genera una vez y se guarda.
 
 ## Cada versión
 

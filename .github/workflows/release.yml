@@ -136,8 +136,10 @@ jobs:
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: scripts/android-engine.sh
 
-      # Sin los secretos el APK sale sin firmar: sirve para probarlo, pero no
-      # actualiza una instalación existente.
+      # Sin los secretos, Gradle genera `…-release-unsigned.apk`, que Android
+      # ni siquiera instala. Por eso abajo se comprueba la firma y, si falta,
+      # el APK no se sube: mejor una release sin APK que una con un archivo
+      # que no abre.
       - name: Preparar la firma (si hay keystore)
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -158,7 +160,26 @@ jobs:
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: npm run tauri android build -- --apk
 
+      - name: Comprobar que el APK esté firmado
+        id: firma_apk
+        run: |
+          apk="$(find src-tauri/gen/android/app/build/outputs/apk -name '*.apk' | head -1)"
+          if [ -z "$apk" ]; then
+            echo "::error::Gradle no generó ningún APK"
+            exit 1
+          fi
+          caso="$(basename "$apk")"
+          echo "APK: $caso"
+          case "$caso" in
+            *unsigned*)
+              echo "::warning::APK sin firmar: no se publica. Cargá los secretos del keystore y volvé a correr."
+              echo "firmado=false" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "firmado=true" >> "$GITHUB_OUTPUT" ;;
+          esac
+
       - name: Subir el APK como artefacto
+        if: steps.firma_apk.outputs.firmado == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: instaladores-Android
