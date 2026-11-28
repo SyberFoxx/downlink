@@ -1,0 +1,75 @@
+# Publicar una versión de Downlink
+
+Checklist corta para que publicar no dependa de recordar el orden.
+
+## Una sola vez: la firma del APK
+
+El job `APK — Android arm64` firma solo si existen estos secretos en el
+repositorio (Settings → Secrets and variables → Actions):
+
+| Secreto | Qué es |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | `base64 -w0 downlink-release.keystore` |
+| `ANDROID_KEYSTORE_PASSWORD` | contraseña del almacén |
+| `ANDROID_KEY_ALIAS` | alias de la clave |
+| `ANDROID_KEY_PASSWORD` | contraseña de la clave |
+
+Sin ellos el APK sale **sin firmar**: se puede inspeccionar, pero no instalar
+encima de uno firmado. Android no acepta una actualización con otra clave.
+
+## Cada versión
+
+0. **Mirar la auditoría de dependencias**: el job ignora una lista concreta de
+   avisos transitivos (Tauri/GTK y reqwest) que este repo no puede arreglar por
+   su cuenta. Si aparece uno **nuevo**, el CI falla: tratalo antes de publicar.
+1. **Mergear los PRs** en `main`. Con `#27` (rustfmt) dentro, el resto de la
+   cadena se reapunta sola.
+2. **Subir la versión** en los cuatro sitios —no hay script— y añadir la entrada
+   del CHANGELOG:
+   - `package.json` → `"version"`
+   - `src-tauri/tauri.conf.json` → `"version"`
+   - `src-tauri/Cargo.toml` → `version`
+   - `src/lib/components/Sidebar.svelte` → pie (`vX.Y.Z-dev`)
+   - `CHANGELOG.md` → mover `[Unreleased]` a `[X.Y.Z] - AAAA-MM-DD`
+3. **Chequeos** (los mismos del CI):
+   ```bash
+   npm ci && npm run check && npm test && npm run build
+   cd src-tauri && cargo fmt --all -- --check && cargo clippy --all-targets -- -D warnings && cargo test
+   ```
+4. **Probar el workflow sin publicar**: Actions → *Release* → *Run workflow*.
+   Es la verificación real del job de Android: en esta máquina no hay JDK, SDK ni
+   NDK. Mirá que `APK — Android arm64` termine verde y que el artefacto
+   `instaladores-Android` tenga un `.apk`.
+5. **Taguear**:
+   ```bash
+   git tag -a v1.0.0 -m "Downlink 1.0.0"
+   git push origin v1.0.0
+   ```
+6. **Verificar la release**: `.deb`, `.rpm`, AppImage, `.msi`, NSIS, **APK** y
+   `SHA256SUMS.txt`. El APK tiene que estar entre los assets, no solo como
+   artefacto del run.
+
+## Qué pasa después
+
+- El **aviso de versión nueva** de la app compara su versión con el tag de la
+  última release. Si tagueaste `v1.0.0` con el binario en `0.10.4`, la app va a
+  avisar «hay una versión nueva» para siempre: **la versión del binario y el tag
+  tienen que coincidir**.
+- **AppImage**: el usuario descarga y reemplaza el archivo. Configuración, cola e
+  historial viven en `~/.config/<bundle-id>/` y no se tocan.
+- **APK**: con la misma clave se instala encima y conserva los datos. Con otra
+  clave, Android exige desinstalar (se pierden cola, historial y ajustes).
+
+## Si algo falla
+
+- El job `release` tiene `needs: [bundle, android]`: **un APK roto bloquea la
+  publicación de los instaladores de escritorio**. Si el problema es solo de
+  Android y querés publicar igual, quitá `android` de `needs` en un commit
+  aparte y volvé a taguear.
+- La caché de los motores (`motores-android-<hash>-r28`) se invalida sola cuando
+  cambia `scripts/android-engine.sh`. Si el job tarda una hora, es la primera
+  ejecución tras ese cambio.
+- Para rehacer una release: borrar el tag (`git tag -d v1.0.0 && git push
+  origin :refs/tags/v1.0.0`), corregir y volver a taguear. Si la release existe,
+  el workflow la actualiza con `gh release upload --clobber`, pero los assets
+  viejos que ya no se generen quedan.
