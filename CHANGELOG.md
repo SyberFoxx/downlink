@@ -5,6 +5,17 @@ Todo lo notable de Downlink se documenta aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-11-28
+
+### Changed
+- **Los títulos de vista tienen jerarquía**: pasan de `text-lg` a `text-2xl`, con el subtítulo separado. Antes medían lo mismo que un ítem de lista
+- La barra lateral respira: 240 px, marca más grande, ítems con más aire y el activo marcado con una barra de acento; el pie se separa con una línea
+
+### Fixed
+- **La app va fluida en Wayland**: se dejó de forzar el renderer de software de WebKitGTK, que se desactivaba siempre por un error viejo con NVIDIA. Con el renderer por GPU, el desplazamiento y los arrastres dejan de ir a pocos fps
+- **Reordenar la cola ya no mide el layout en cada movimiento**: los centros de las filas se calculan al empezar el arrastre y el trabajo corre como mucho una vez por frame
+- **«Buscar actualizaciones» ya responde**: si estás en la última versión muestra «Estás al día» en vez de volver a su estado sin decir nada
+
 ## [1.0.0] - 2026-11-28
 
 ### Added
