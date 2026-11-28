@@ -16,6 +16,11 @@ export const appUpdate = $state({
   checking: false,
   /** Último fallo, solo desde el botón de Ajustes. */
   error: null as string | null,
+  /**
+   * La última búsqueda la pidió el usuario y no había nada nuevo. Sin esto el
+   * botón parecía no hacer nada: buscaba, no encontraba y volvía a su estado.
+   */
+  upToDate: false,
 });
 
 /** Se avisa una sola vez por sesión para no repetir el aviso en cada vista. */
@@ -24,10 +29,14 @@ let avisado = false;
 export async function checkForAppUpdate(silencioso = false): Promise<void> {
   if (appUpdate.checking) return;
   appUpdate.checking = true;
-  if (!silencioso) appUpdate.error = null;
+  if (!silencioso) {
+    appUpdate.error = null;
+    appUpdate.upToDate = false;
+  }
   try {
     const encontrada = await checkAppUpdate();
     appUpdate.available = encontrada;
+    if (!silencioso) appUpdate.upToDate = encontrada === null;
     if (encontrada && !avisado) {
       avisado = true;
       toast.info(
