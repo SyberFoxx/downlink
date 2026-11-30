@@ -1,6 +1,8 @@
 <div align="center">
 
-<img src="docs/download_banner.jpeg" alt="Downlink" width="100%" />
+<a href="https://syberfoxx.github.io/downlink/">
+  <img src="docs/download_banner.jpeg" alt="Downlink — sitio" width="100%" />
+</a>
 
 <img src="static/brand/icon.svg" alt="Logotipo de Downlink" width="84" height="84" />
 
