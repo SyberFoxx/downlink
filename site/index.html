@@ -52,6 +52,12 @@
   </head>
 
   <body>
+    <!--
+      El fondo: un campo de corriente con la forma de un caudal de datos,
+      dibujado en canvas para que siga a los diez temas y no pese un byte.
+    -->
+    <canvas id="field" aria-hidden="true"></canvas>
+
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="nav">
@@ -127,20 +133,6 @@
           </div>
         </div>
 
-
-          <!--
-            La franja de caudal: no es adorno, es el mismo dato de la cola. Va
-            entre el texto y la ventana para que la primera pantalla tenga un
-            elemento vivo que no compita con la tipografía ni pase por encima
-            de ella. Es canvas y no imagen para que siga a los temas.
-          -->
-          <div class="signal" aria-hidden="true" data-rise>
-            <div class="signal-head wrap">
-              <span>Throughput</span>
-              <span data-signal>4.2 MiB/s · 62.3% · ETA 21s</span>
-            </div>
-            <canvas id="flow"></canvas>
-          </div>
 
         <div class="wrap">
           <!--

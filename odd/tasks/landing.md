@@ -28,10 +28,10 @@ verificación es Playwright sobre el sitio servido en local.
 - **S7** Tarjeta social 1200×630 en `site/og.png` con las mismas tipografías.
 - **S8** Instalación usable: elegir plataforma da el comando real del README, con
   botón de copiar y enlace a *Releases*.
-- **S9** Una franja de caudal a sangre entre el texto y la ventana: canvas,
-  misma anchura que la ventana, alimentada por el mismo trabajo de la cola (pica
-  cuando termina), con la etiqueta en mono y quieta con
-  `prefers-reduced-motion`.
+- **S9** Un fondo animado a pantalla completa: campo de corriente en canvas,
+  con estelas finas que caen con un sesgo hacia abajo, dos planos de
+  profundidad, unas pocas en el acento del tema. Sigue a los diez temas, se
+  retira al entrar en el documento y queda quieto con `prefers-reduced-motion`.
 
 ## Tasks
 
@@ -39,7 +39,7 @@ verificación es Playwright sobre el sitio servido en local.
 - T2 Estructura y hoja de estilos (S1, S3, S6) — hecho
 - T3 Comportamiento: temas, cola, instalación, copiar (S4, S5, S8) — hecho
 - T4 Tarjeta social, 404, workflow, badge del README (S1, S5, S7) — hecho
-- T5 Franja de caudal (S9) — hecho
+- T5 Fondo animado (S9) — hecho
 
 ## Log
 
@@ -61,3 +61,9 @@ verificación es Playwright sobre el sitio servido en local.
   viajando por cada divisoria: a la opacidad que no parecía una barra de carga
   era invisible, así que se quitó. Lo que quedó es una franja entre el texto y
   la ventana, a sangre, sin poder cruzarse con nada.
+- **L5** La franja de caudal no se percibía como fondo («no veo nada»): era un
+  registro de 112 px, no atmósfera. Se reemplaza por un campo de corriente a
+  pantalla completa. Probado a densidad y opacidad altas, ensuciaba el texto de
+  las secciones; la solución fue dos planos de profundidad, densidad media y
+  retirar el fondo al 40% al hacer scroll. En temas claros las líneas bajan al
+  62% porque parecían rayones.

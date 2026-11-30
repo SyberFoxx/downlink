@@ -293,48 +293,22 @@ main,
   overflow-x: clip;
 }
 
-/* La franja de caudal: un dato, no una textura, y siempre entre el texto y la
-   ventana. Así nunca hay una línea cruzando tipografía al hacer scroll. */
-.signal {
-  margin: 40px 0 0;
-}
-
-.signal-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 0 2px 8px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--inkMuted);
-  font-variant-numeric: tabular-nums;
-}
-
-.signal-head span:last-child {
-  color: var(--inkSoft);
-}
-
-#flow {
-  display: block;
+/* El fondo vive detrás de todo y ocupa la pantalla. Va en canvas y no en una
+   imagen para que siga a los temas, no pese y no se pixele. */
+#field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
   width: 100%;
-  height: 112px;
-  -webkit-mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 6%,
-    #000 94%,
-    transparent 100%
-  );
-  mask-image: linear-gradient(
-    to right,
-    transparent 0,
-    #000 6%,
-    #000 94%,
-    transparent 100%
-  );
+  height: 100%;
+  pointer-events: none;
 }
 
+main,
+.foot {
+  position: relative;
+  z-index: 1;
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -379,6 +353,9 @@ main,
   z-index: 40;
   height: var(--nav-h);
   background: var(--canvas);
+  background: color-mix(in oklab, var(--canvas) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
 
