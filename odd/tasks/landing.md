@@ -28,6 +28,10 @@ verificación es Playwright sobre el sitio servido en local.
 - **S7** Tarjeta social 1200×630 en `site/og.png` con las mismas tipografías.
 - **S8** Instalación usable: elegir plataforma da el comando real del README, con
   botón de copiar y enlace a *Releases*.
+- **S9** Una franja de caudal a sangre entre el texto y la ventana: canvas,
+  misma anchura que la ventana, alimentada por el mismo trabajo de la cola (pica
+  cuando termina), con la etiqueta en mono y quieta con
+  `prefers-reduced-motion`.
 
 ## Tasks
 
@@ -35,6 +39,7 @@ verificación es Playwright sobre el sitio servido en local.
 - T2 Estructura y hoja de estilos (S1, S3, S6) — hecho
 - T3 Comportamiento: temas, cola, instalación, copiar (S4, S5, S8) — hecho
 - T4 Tarjeta social, 404, workflow, badge del README (S1, S5, S7) — hecho
+- T5 Franja de caudal (S9) — hecho
 
 ## Log
 
@@ -50,3 +55,9 @@ verificación es Playwright sobre el sitio servido en local.
 - **L3** La página va en inglés (el README principal es inglés y el público es
   internacional) y la ventana de la app queda en español, como se distribuye.
   Commits y comentarios en español, según `AGENTS.md`.
+- **L4** Se probó primero una traza a página completa, fija detrás del contenido:
+  al hacer scroll la línea cruzaba la lista de estados y el texto de la sección
+  «01» y se leía como un fallo de render. Descartada. También se probó un pulso
+  viajando por cada divisoria: a la opacidad que no parecía una barra de carga
+  era invisible, así que se quitó. Lo que quedó es una franja entre el texto y
+  la ventana, a sangre, sin poder cruzarse con nada.

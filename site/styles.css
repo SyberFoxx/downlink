@@ -293,6 +293,48 @@ main,
   overflow-x: clip;
 }
 
+/* La franja de caudal: un dato, no una textura, y siempre entre el texto y la
+   ventana. Así nunca hay una línea cruzando tipografía al hacer scroll. */
+.signal {
+  margin: 40px 0 0;
+}
+
+.signal-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px 8px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--inkMuted);
+  font-variant-numeric: tabular-nums;
+}
+
+.signal-head span:last-child {
+  color: var(--inkSoft);
+}
+
+#flow {
+  display: block;
+  width: 100%;
+  height: 112px;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 6%,
+    #000 94%,
+    transparent 100%
+  );
+}
+
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -903,6 +945,7 @@ kbd {
 .sec {
   padding: 88px 0;
   border-top: 1px solid var(--line);
+}
 }
 
 .sec-inner {
