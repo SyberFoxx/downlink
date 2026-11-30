@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Downlink — README banner</title>
+    <!--
+      Portada del README, 1600×500. Se renderiza con `site/banner.sh`.
+
+      El texto es código, no imagen: el arte de Recraft entra como fondo y el
+      logo es el SVG real de la marca. Un generador redibuja el logo mal y le
+      inventa texto alrededor, así que acá no se genera nada que no sea textura.
+
+      La tipografía va grande a propósito: el README muestra esto a ~880 px, así
+      que un texto de 20 px acá se lee a 11.
+    -->
+    <style>
+      :root {
+        color-scheme: dark;
+        --canvas: #030712;
+        --surface: #111827;
+        --ink: #f3f4f6;
+        --ink-strong: #d1d5db;
+        --ink-soft: #9ca3af;
+        --ink-muted: #7a8190;
+        --accent: #7c3aed;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      body {
+        position: relative;
+        width: 1600px;
+        height: 500px;
+        overflow: hidden;
+        background: var(--canvas);
+        color: var(--ink-soft);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* El arte entra por la derecha y se apaga antes de tocar el texto: el
+         velo no es un degradé de color, es el mismo canvas perdiendo opacidad. */
+      .art {
+        position: absolute;
+        inset: 0;
+        background-image: url("art.webp");
+        background-size: cover;
+        background-position: right center;
+      }
+
+      .art::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          to right,
+          var(--canvas) 0%,
+          var(--canvas) 34%,
+          color-mix(in oklab, var(--canvas) 72%, transparent) 52%,
+          transparent 74%
+        );
+      }
+
+      .copy {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        height: 100%;
+        padding: 0 0 0 76px;
+        max-width: 760px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+
+      .brand img {
+        width: 76px;
+        height: 76px;
+        border-radius: 19px;
+      }
+
+      .brand span {
+        font-size: 52px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        color: var(--ink);
+      }
+
+      .tagline {
+        margin-top: 26px;
+        font-size: 27px;
+        line-height: 1.35;
+        letter-spacing: -0.01em;
+        color: var(--ink-strong);
+      }
+
+      .meta {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-top: 30px;
+        font-family: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono",
+          Menlo, Consolas, monospace;
+        font-size: 20px;
+        color: var(--ink-muted);
+      }
+
+      .meta i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      .meta span + span {
+        padding-left: 16px;
+        border-left: 1px solid #374151;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="art"></div>
+
+    <div class="copy">
+      <div class="brand">
+        <img src="icon.svg" alt="" />
+        <span>Downlink</span>
+      </div>
+      <p class="tagline">Download video and audio<br />from 1,800+ sites</p>
+      <div class="meta">
+        <i></i>
+        <span>Linux · Windows · Android</span>
+        <span>Nothing to install by hand</span>
+      </div>
+    </div>
+  </body>
+</html>
