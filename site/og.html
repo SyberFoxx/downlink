@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Downlink — social card</title>
+    <!--
+      Tarjeta social 1200×630. Se renderiza con `site/og.sh` y se publica como
+      assets/og.png: es la imagen que ven Discord, X y GitHub al compartir.
+      Tipografía del sistema, igual que la app: nada que descargar.
+    -->
+    <style>
+      :root {
+        color-scheme: dark;
+        --canvas: #030712;
+        --surface: #111827;
+        --elevated: #1f2937;
+        --line: #1f2937;
+        --line-strong: #374151;
+        --ink: #f3f4f6;
+        --ink-strong: #d1d5db;
+        --ink-soft: #9ca3af;
+        --ink-muted: #7a8190;
+        --ink-faint: #5a6677;
+        --accent: #7c3aed;
+        --accent-hover: #8b5cf6;
+        --accent-soft: #c4b5fd;
+        --ok: #34d399;
+        --warn: #fbbf24;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+
+      body {
+        width: 1200px;
+        height: 630px;
+        overflow: hidden;
+        position: relative;
+        background: var(--canvas);
+        color: var(--ink-soft);
+        font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .mono {
+        font-family: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Mono",
+          Menlo, Consolas, monospace;
+      }
+
+      .left {
+        position: absolute;
+        left: 72px;
+        top: 138px;
+        width: 660px;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 26px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink);
+      }
+
+      .brand img {
+        width: 44px;
+        height: 44px;
+        border-radius: 11px;
+      }
+
+      h1 {
+        margin-top: 44px;
+        font-size: 56px;
+        line-height: 1.02;
+        letter-spacing: -0.032em;
+        font-weight: 600;
+        color: var(--ink);
+      }
+
+      .meta {
+        display: flex;
+        gap: 18px;
+        margin-top: 36px;
+        font-size: 15px;
+        color: var(--ink-muted);
+      }
+
+      .meta span + span {
+        padding-left: 18px;
+        border-left: 1px solid var(--line-strong);
+      }
+
+      .tag {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 32px;
+        font-size: 14px;
+        color: var(--accent-soft);
+      }
+
+      .tag i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+
+      /* Panel de la cola: se corta contra el borde derecho de la tarjeta, como
+         una ventana que sigue fuera del encuadre. */
+      .panel {
+        position: absolute;
+        top: 148px;
+        left: 700px;
+        width: 560px;
+        border: 1px solid var(--line);
+        border-left-width: 1px;
+        border-radius: 16px 0 0 16px;
+        background: var(--surface);
+        overflow: hidden;
+      }
+
+      .panel-head {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 16px 22px 12px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .panel-head b {
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--ink-strong);
+      }
+
+      .panel-head span {
+        font-size: 13px;
+        color: var(--ink-faint);
+      }
+
+      .row {
+        position: relative;
+        display: grid;
+        grid-template-columns: 28px minmax(0, 1fr) 150px;
+        align-items: center;
+        gap: 14px;
+        padding: 16px 22px;
+        border-bottom: 1px solid var(--line);
+      }
+
+      .row:last-child {
+        border-bottom: 0;
+      }
+
+      .row::before {
+        content: "";
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 2px;
+        background: var(--line);
+      }
+
+      .row.live::before {
+        background: var(--accent);
+      }
+
+      .row.done::before {
+        background: color-mix(in oklab, var(--ok) 60%, transparent);
+      }
+
+      .row.paused::before {
+        background: color-mix(in oklab, var(--warn) 60%, transparent);
+      }
+
+      .dot {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        color: var(--accent-soft);
+      }
+
+      .row.done .dot {
+        background: color-mix(in oklab, var(--ok) 14%, transparent);
+        color: var(--ok);
+      }
+
+      .row.paused .dot {
+        background: var(--elevated);
+        color: var(--ink-strong);
+      }
+
+      svg {
+        width: 17px;
+        height: 17px;
+        display: block;
+      }
+
+      .t {
+        font-size: 15px;
+        font-weight: 500;
+        color: var(--ink);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .s {
+        margin-top: 3px;
+        font-size: 12.5px;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .bar {
+        height: 5px;
+        border-radius: 999px;
+        background: var(--elevated);
+        overflow: hidden;
+      }
+
+      .bar i {
+        display: block;
+        height: 100%;
+        width: 62%;
+        border-radius: 999px;
+        background: var(--accent-hover);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="left">
+      <div class="brand">
+        <img src="assets/icon.svg" alt="" />
+        Downlink
+      </div>
+      <h1>The downloader that brings its own engine</h1>
+      <p class="tag"><i></i> 1,800 sites · desktop and Android</p>
+      <div class="meta mono">
+        <span>v1.0.1</span>
+        <span>6 packages</span>
+        <span>MIT</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <b>Cola</b>
+      </div>
+
+      <div class="row live">
+        <span class="dot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+            <circle cx="12" cy="12" r="10" opacity=".25" />
+            <path fill="currentColor" stroke="none" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z" />
+          </svg>
+        </span>
+        <div>
+          <p class="t">Sprite Fright — Blender Open Movie</p>
+          <p class="s mono">2160p · MP4 · 62.3% · 4.2 MiB/s · ETA 21s</p>
+        </div>
+        <span class="bar"><i></i></span>
+      </div>
+
+      <div class="row paused">
+        <span class="dot">
+          <svg viewBox="0 0 24 24" fill="currentColor">
+            <rect x="6" y="5" width="4" height="14" rx="1" />
+            <rect x="14" y="5" width="4" height="14" rx="1" />
+          </svg>
+        </span>
+        <div>
+          <p class="t">Live at the park — full set</p>
+          <p class="s mono">FLAC · con metadatos</p>
+        </div>
+      </div>
+
+      <div class="row done">
+        <span class="dot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+          </svg>
+        </span>
+        <div>
+          <p class="t">Wireless keyboard teardown</p>
+          <p class="s mono">1080p · MP4 · ~/Videos</p>
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="dot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+            <circle cx="12" cy="12" r="9" />
+            <path stroke-linecap="round" d="M12 7v5l3 2" />
+          </svg>
+        </span>
+        <div>
+          <p class="t">Ambient rain — three hours</p>
+          <p class="s mono">MP3 320 kbps · normalizado</p>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
