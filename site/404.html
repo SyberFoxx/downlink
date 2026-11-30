@@ -4,11 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Not found — Downlink</title>
-    <!-- Una dirección equivocada no deja al visitante en un callejón: vuelve al
-         inicio. Es relativo, así que sigue sirviendo si el repo cambia de
-         nombre o de dominio. -->
-    <meta http-equiv="refresh" content="0; url=./" />
-    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <!--
+      Una dirección equivocada no deja al visitante en un callejón: vuelve al
+      inicio. La ruta es absoluta a propósito; con `./` una URL anidada
+      (/downlink/a/b) resolvía a una carpeta que tampoco existe y el rebote se
+      repetía.
+    -->
+    <meta http-equiv="refresh" content="0; url=/downlink/" />
+    <link rel="icon" href="/downlink/assets/icon.svg" type="image/svg+xml" />
     <style>
       :root {
         color-scheme: dark;
@@ -31,7 +34,7 @@
   </head>
   <body>
     <p>
-      This page does not exist. <a href="./">Back to Downlink</a>
+      This page does not exist. <a href="/downlink/">Back to Downlink</a>
     </p>
   </body>
 </html>
