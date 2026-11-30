@@ -293,6 +293,22 @@ main,
   overflow-x: clip;
 }
 
+/* El fondo vive detrás de todo y ocupa la pantalla. Va en canvas y no en una
+   imagen para que siga a los temas, no pese y no se pixele. */
+#field {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+main,
+.foot {
+  position: relative;
+  z-index: 1;
+}
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -337,6 +353,9 @@ main,
   z-index: 40;
   height: var(--nav-h);
   background: var(--canvas);
+  background: color-mix(in oklab, var(--canvas) 86%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--line);
 }
 
@@ -903,6 +922,7 @@ kbd {
 .sec {
   padding: 88px 0;
   border-top: 1px solid var(--line);
+}
 }
 
 .sec-inner {

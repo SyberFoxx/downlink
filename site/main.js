@@ -7,6 +7,12 @@
 
   var root = document.documentElement;
 
+  /* La traza de fondo y el resto de la página se avisan por estos dos ganchos:
+     la cola pica cuando termina un trabajo y un cambio de tema repinta los
+     colores de la traza. */
+  var pulseFlow = null;
+  var repaintFlow = null;
+
   /* ── temas ─────────────────────────────────────────────────────
      Los colores viven en styles.css (son los de `src/lib/themes.ts`); acá solo
      se cambia `data-theme` y se pinta la muestra de cada botón. */
@@ -62,6 +68,7 @@
         /* Sin almacenamiento el tema vale para esta visita. */
       }
     }
+    if (repaintFlow) repaintFlow();
   }
 
   paintChips();
@@ -189,6 +196,7 @@
         p.meta.textContent = job.path;
       }
       dropBar(job);
+      if (pulseFlow) pulseFlow();
     } else if (state === "queued") {
       if (p.meta) {
         p.meta.className = "row-meta";
@@ -242,6 +250,8 @@
       var fill = bar.querySelector("span");
       if (fill) fill.style.width = pct.toFixed(1) + "%";
     }
+
+
   }
 
   function tick() {
@@ -420,4 +430,256 @@
       }
     });
   }
+
+  /* ── el fondo ─────────────────────────────────────────────────
+     Un campo de corriente: cientos de estelas finas que caen siguiendo un ruido
+     suave, con un sesgo hacia abajo. Es el caudal del producto hecho atmósfera,
+     y por eso se mueve despacio. Sigue a los diez temas, se pausa al ocultar la
+     pestaña y con `prefers-reduced-motion` queda en un fotograma quieto. */
+
+  (function field() {
+    var canvas = document.getElementById("field");
+    if (!canvas || !canvas.getContext) return;
+
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    var TRAIL = 30; /* puntos por estela */
+    var SPACING = 6; /* px entre puntos */
+    var SCALE = 480; /* tamaño de las corrientes, en px */
+    var SPEED = 38; /* px/s de base */
+    var DENSITY = 470; /* partículas por millón de px² */
+    var MAX = 560;
+    var ACCENT = 0.035; /* proporción de estelas en el acento del tema */
+
+    var dpr = 1;
+    var W = 0;
+    var H = 0;
+    var parts = [];
+    var t = 0;
+    var last = 0;
+    var ink = "243,244,246";
+    var accent = "124,58,237";
+    var weak = 1; /* en temas claros las líneas se bajan: si no, parecen rayones */
+
+    function rgb(value) {
+      var v = (value || "").trim();
+      if (v.charAt(0) !== "#") return null;
+      if (v.length === 4) v = "#" + v[1] + v[1] + v[2] + v[2] + v[3] + v[3];
+      return (
+        parseInt(v.slice(1, 3), 16) +
+        "," +
+        parseInt(v.slice(3, 5), 16) +
+        "," +
+        parseInt(v.slice(5, 7), 16)
+      );
+    }
+
+    function readColors() {
+      var cs = getComputedStyle(root);
+      ink = rgb(cs.getPropertyValue("--ink")) || ink;
+      accent = rgb(cs.getPropertyValue("--accent")) || accent;
+      var bg = rgb(cs.getPropertyValue("--canvas")) || "3,7,18";
+      var parts = bg.split(",");
+      var lum =
+        (0.2126 * Number(parts[0]) +
+          0.7152 * Number(parts[1]) +
+          0.0722 * Number(parts[2])) /
+        255;
+      weak = lum > 0.5 ? 0.62 : 1;
+    }
+
+    /* Ruido de valor con interpolación suave: barato y suficiente para que las
+       corrientes se lean como corrientes y no como ruido. */
+    function hash(i, j) {
+      var n = i * 374761393 + j * 668265263;
+      n = (n ^ (n >> 13)) * 1274126177;
+      return ((n ^ (n >> 16)) & 0xffff) / 65535;
+    }
+
+    function smooth(a, b, x) {
+      var f = x * x * (3 - 2 * x);
+      return a + (b - a) * f;
+    }
+
+    function noise(x, y) {
+      var xi = Math.floor(x);
+      var yi = Math.floor(y);
+      var xf = x - xi;
+      var yf = y - yi;
+      var a = hash(xi, yi);
+      var b = hash(xi + 1, yi);
+      var c = hash(xi, yi + 1);
+      var d = hash(xi + 1, yi + 1);
+      return smooth(smooth(a, b, xf), smooth(c, d, xf), yf);
+    }
+
+    /* Ángulo del campo: medio giro hacia abajo, con la corriente inclinándolo. */
+    function angleAt(x, y) {
+      var n = noise(x / SCALE + t * 0.05, y / SCALE - t * 0.035);
+      return Math.PI * 0.5 + (n - 0.5) * 2.3;
+    }
+
+    function seed(p, fromTop) {
+      p.x = Math.random() * (W + 80) - 40;
+      p.y = fromTop ? -60 - Math.random() * 120 : Math.random() * H;
+      /* Dos planos: la mayoría lentas y tenues al fondo, unas pocas cercanas
+         y algo más presentes. Es lo que da profundidad sin subir la densidad. */
+      var near = Math.random() < 0.3;
+      p.v = (0.55 + Math.random() * 1.1) * (near ? 1.4 : 0.62);
+      p.a = (0.045 + Math.random() * 0.11) * (near ? 1.3 : 0.8);
+      p.acc = Math.random() < ACCENT;
+      /* Largo variable: unas estelas cortas y otras largas dan profundidad. */
+      p.len = 12 + Math.round(Math.random() * 22);
+      p.pace = 0;
+      p.hist = [];
+      p.age = 0;
+    }
+
+    function populate() {
+      var want = Math.min(MAX, Math.round(((W * H) / 1e6) * DENSITY));
+      while (parts.length > want) parts.pop();
+      while (parts.length < want) {
+        var p = {};
+        seed(p, false);
+        parts.push(p);
+      }
+      for (var i = 0; i < parts.length; i++) {
+        if (parts[i].x > W + 40 || parts[i].y > H + 40) seed(parts[i], false);
+      }
+    }
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth;
+      H = window.innerHeight;
+      canvas.width = Math.round(W * dpr);
+      canvas.height = Math.round(H * dpr);
+      canvas.style.width = W + "px";
+      canvas.style.height = H + "px";
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.lineWidth = 1;
+      populate();
+      if (reduce) {
+        for (var k = 0; k < 90; k++) advance(16.7);
+        render();
+      }
+    }
+
+    function advance(dt) {
+      var d = dt / 1000;
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        var ang = angleAt(p.x, p.y);
+        var dx = Math.cos(ang) * SPEED * p.v * d;
+        var dy = Math.sin(ang) * SPEED * p.v * d;
+        p.x += dx;
+        p.y += dy;
+        p.age += dt;
+
+        p.pace += Math.sqrt(dx * dx + dy * dy);
+        if (p.pace >= SPACING || !p.hist.length) {
+          p.pace = 0;
+          p.hist.push(p.x, p.y);
+          if (p.hist.length > p.len * 2) p.hist.splice(0, 2);
+        }
+
+        if (p.y > H + 60 || p.x < -80 || p.x > W + 80) seed(p, true);
+      }
+    }
+
+    function render() {
+      ctx.clearRect(0, 0, W, H);
+
+      /* Un trazo por grupo de opacidad: cientos de estelas y una sola llamada
+         de dibujo por nivel, en vez de una por partícula. */
+      var groups = {};
+      for (var i = 0; i < parts.length; i++) {
+        var p = parts[i];
+        if (p.hist.length < 4) continue;
+        var level = Math.round(p.a * 40);
+        var key = (p.acc ? "a" : "i") + level;
+        (groups[key] || (groups[key] = [])).push(p);
+      }
+
+      for (var g in groups) {
+        var isAccent = g.charAt(0) === "a";
+        var alpha = (Number(g.slice(1)) / 40) * weak;
+        if (isAccent) alpha *= 2;
+        ctx.strokeStyle =
+          "rgba(" + (isAccent ? accent : ink) + "," + alpha.toFixed(3) + ")";
+        ctx.beginPath();
+        var list = groups[g];
+        for (var j = 0; j < list.length; j++) {
+          var h = list[j].hist;
+          ctx.moveTo(h[0], h[1]);
+          for (var k = 2; k < h.length; k += 2) {
+            var px = h[k - 2];
+            var py = h[k - 1];
+            ctx.quadraticCurveTo(px, py, (px + h[k]) / 2, (py + h[k + 1]) / 2);
+          }
+          ctx.lineTo(list[j].x, list[j].y);
+        }
+        ctx.stroke();
+      }
+    }
+
+    function frame(now) {
+      if (!last) last = now;
+      var dt = Math.min(now - last, 60);
+      last = now;
+      t += dt / 1000;
+      advance(dt);
+      render();
+      window.requestAnimationFrame(frame);
+    }
+
+    /* El fondo es del hero: al entrar en el documento se retira hasta un 40%
+       para no pelear con el texto de las secciones. */
+    var fade = 1;
+    var intro = reduce ? 1 : 0;
+
+    function apply() {
+      canvas.style.opacity = (intro * fade).toFixed(3);
+    }
+
+    function onScroll() {
+      var y = window.scrollY || window.pageYOffset || 0;
+      var k = Math.min(1, y / (H * 1.05));
+      fade = 1 - 0.6 * k;
+      apply();
+    }
+
+    readColors();
+    resize();
+    repaintFlow = function () {
+      readColors();
+      if (reduce) render();
+    };
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("scroll", onScroll, { passive: true });
+
+    if (reduce) {
+      render();
+      apply();
+    } else {
+      canvas.style.transition = "opacity 900ms ease-out";
+      canvas.style.opacity = "0";
+      window.setTimeout(function () {
+        intro = 1;
+        apply();
+      }, 80);
+      window.setTimeout(function () {
+        canvas.style.transition = "none";
+      }, 1200);
+      window.requestAnimationFrame(frame);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      last = 0;
+    });
+  })();
 })();

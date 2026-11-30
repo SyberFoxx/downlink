@@ -52,6 +52,12 @@
   </head>
 
   <body>
+    <!--
+      El fondo: un campo de corriente con la forma de un caudal de datos,
+      dibujado en canvas para que siga a los diez temas y no pese un byte.
+    -->
+    <canvas id="field" aria-hidden="true"></canvas>
+
     <a class="skip" href="#main">Skip to content</a>
 
     <header class="nav">
@@ -125,7 +131,10 @@
               </ul>
             </div>
           </div>
+        </div>
 
+
+        <div class="wrap">
           <!--
             La ventana es la app, maquetada con sus medidas reales: barra lateral
             de 208, contenedor de 1040, filas de 13/11 px y el riel de estado de
