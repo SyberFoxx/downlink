@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="en" data-theme="downlink-dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>Downlink — the downloader that brings its own engine</title>
+    <meta
+      name="description"
+      content="Download video and audio from 1,800+ sites on desktop and Android. Real formats, a queue you can read at a glance, and an engine Downlink fetches and verifies itself."
+    />
+    <link rel="canonical" href="https://syberfoxx.github.io/downlink/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://syberfoxx.github.io/downlink/" />
+    <meta property="og:title" content="Downlink — the downloader that brings its own engine" />
+    <meta
+      property="og:description"
+      content="1,800+ sites, real formats, and a queue you can read at a glance. Desktop and Android, nothing to install by hand."
+    />
+    <meta property="og:image" content="https://syberfoxx.github.io/downlink/assets/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Downlink — the downloader that brings its own engine" />
+    <meta
+      name="twitter:description"
+      content="1,800+ sites, real formats, and a queue you can read at a glance. Desktop and Android."
+    />
+    <meta name="twitter:image" content="https://syberfoxx.github.io/downlink/assets/og.png" />
+
+    <meta name="theme-color" content="#030712" />
+    <link rel="icon" href="assets/icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="assets/icon.svg" />
+    <link rel="stylesheet" href="styles.css" />
+
+    <!--
+      El tema se aplica antes del primer pintado. Si esperara al final del body,
+      el visitante que eligió uno claro vería un destello negro en cada carga.
+    -->
+    <script>
+      (function () {
+        document.documentElement.classList.add("js");
+        try {
+          var id = localStorage.getItem("downlink-landing-theme");
+          if (id) document.documentElement.dataset.theme = id;
+        } catch (e) {
+          /* Sin almacenamiento: queda el tema por defecto. */
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="nav">
+      <div class="wrap nav-inner">
+        <a class="brand" href="./" aria-label="Downlink, home">
+          <img src="assets/icon.svg" alt="" width="26" height="26" />
+          <span>Downlink</span>
+        </a>
+
+        <nav class="nav-links" aria-label="Sections">
+          <a href="#queue">Queue</a>
+          <a href="#formats">Formats</a>
+          <a href="#engine">Engine</a>
+          <a href="#themes">Themes</a>
+          <a href="#install">Install</a>
+        </nav>
+
+        <div class="nav-actions">
+          <a
+            class="icon-btn"
+            href="https://github.com/SyberFoxx/downlink"
+            target="_blank"
+            rel="noopener"
+            aria-label="Downlink on GitHub"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path
+                d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.53 2.34 1.09 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.5 9.5 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.69-4.57 4.94.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z"
+              />
+            </svg>
+          </a>
+          <a class="btn btn-sm btn-primary" href="https://github.com/SyberFoxx/downlink/releases/latest">
+            Download
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="wrap">
+          <div class="hero-head">
+            <div class="hero-title">
+              <p class="eyebrow" data-rise>
+                <span class="pulse" aria-hidden="true"></span>
+                v1.0.1 · Linux · Windows · Android
+              </p>
+              <h1 id="hero-title" data-rise>The downloader that brings its own engine</h1>
+            </div>
+
+            <div class="hero-side">
+              <p class="lede" data-rise>
+                Paste a link from any of 1,800 sites. Downlink fetches yt-dlp, ffmpeg and a
+                JavaScript runtime itself, checks each one and keeps it current — so there is
+                nothing to install by hand.
+              </p>
+              <div class="cta" data-rise>
+                <a class="btn btn-primary" href="https://github.com/SyberFoxx/downlink/releases/latest">
+                  Get Downlink
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M12 16.5V3m0 13.5 4.5-4.5M12 16.5 7.5 12" />
+                  </svg>
+                </a>
+                <a class="btn btn-ghost" href="#install">Install commands</a>
+              </div>
+              <ul class="micro" data-rise>
+                <li>6 packages</li>
+                <li>SHA256SUMS</li>
+                <li>MIT</li>
+                <li>Android 7+</li>
+              </ul>
+            </div>
+          </div>
+
+          <!--
+            La ventana es la app, maquetada con sus medidas reales: barra lateral
+            de 208, contenedor de 1040, filas de 13/11 px y el riel de estado de
+            2 px que define la cola. Sin capturas: a cualquier densidad se lee
+            nítida, y la cola se puede mover.
+          -->
+          <figure class="window" data-rise>
+            <div class="win">
+              <aside class="win-side">
+                <div class="win-brand">
+                  <img src="assets/icon.svg" alt="" width="24" height="24" />
+                  <span>Downlink</span>
+                </div>
+                <nav class="win-nav" aria-label="Application sections (illustration)">
+                  <span class="win-item is-active">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+                    </svg>
+                    <span class="win-label">Descargas</span>
+                  </span>
+                  <span class="win-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+                    </svg>
+                    <span class="win-label">Historial</span>
+                  </span>
+                  <span class="win-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M4.098 19.902a3.75 3.75 0 0 0 5.304 0l6.401-6.402M6.75 21A3.75 3.75 0 0 1 3 17.25V4.125C3 3.504 3.504 3 4.125 3h5.25c.621 0 1.125.504 1.125 1.125v4.072M6.75 21a3.75 3.75 0 0 0 3.75-3.75V8.197M6.75 21h13.125c.621 0 1.125-.504 1.125-1.125v-5.25c0-.621-.504-1.125-1.125-1.125h-4.072M10.5 8.197l2.88-2.88c.438-.439 1.15-.439 1.59 0l3.712 3.713c.44.44.44 1.152 0 1.59l-2.879 2.88M6.75 17.25h.008v.008H6.75v-.008Z" />
+                    </svg>
+                    <span class="win-label">Apariencia</span>
+                  </span>
+                  <span class="win-item">
+                    <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.325.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 0 1 1.37.49l1.296 2.247a1.125 1.125 0 0 1-.26 1.431l-1.003.827c-.293.241-.438.613-.43.992a7.723 7.723 0 0 1 0 .255c-.008.378.137.75.43.991l1.004.827c.424.35.534.955.26 1.43l-1.298 2.247a1.125 1.125 0 0 1-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.47 6.47 0 0 1-.22.128c-.331.183-.581.495-.644.869l-.213 1.281c-.09.543-.56.94-1.11.94h-2.594c-.55 0-1.019-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 0 1-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 0 1-1.369-.49l-1.297-2.247a1.125 1.125 0 0 1 .26-1.431l1.004-.827c.292-.24.437-.613.43-.991a6.932 6.932 0 0 1 0-.255c.007-.38-.138-.751-.43-.992l-1.004-.827a1.125 1.125 0 0 1-.26-1.43l1.297-2.247a1.125 1.125 0 0 1 1.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.086.22-.128.332-.183.582-.495.644-.869l.214-1.28Z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z" />
+                    </svg>
+                    <span class="win-label">Ajustes</span>
+                  </span>
+                </nav>
+                <p class="win-foot">v1.0.1</p>
+              </aside>
+
+              <div class="win-main">
+                <header class="win-head">
+                  <h2>Descargar</h2>
+                  <p>Pega o arrastra un enlace: YouTube, TikTok, Instagram y +1800 sitios</p>
+                </header>
+
+                <div class="win-field">
+                  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.687 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244" />
+                  </svg>
+                  <span class="win-url">https://www.youtube.com/watch?v=…</span>
+                  <span class="win-go">Analizar</span>
+                </div>
+
+                <p class="win-hint">
+                  Pega uno o varios enlaces con <kbd>Ctrl</kbd><kbd>V</kbd> o arrástralos a la
+                  ventana
+                </p>
+
+                <div class="tray">
+                  <div class="tray-head">
+                    <span class="tray-title">Cola</span>
+                    <span class="tray-count" data-count>1 activa · 1 terminada</span>
+                  </div>
+
+                  <ol class="rows">
+                    <li class="row" data-state="downloading" data-total="249561088" data-done="155402240" data-speed="4400000" data-path="~/Videos/Sprite Fright.mp4">
+                      <span class="rail" aria-hidden="true"></span>
+                      <span class="row-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+                          <circle class="spinner-track" cx="12" cy="12" r="10" />
+                          <path class="spinner-head" fill="currentColor" stroke="none" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z" />
+                        </svg>
+                      </span>
+                      <div class="row-main">
+                        <p class="row-title">Sprite Fright — Blender Open Movie</p>
+                        <p class="row-sub">2160p · MP4 · con metadatos</p>
+                        <p class="row-meta">
+                          <span class="pct">62.3%</span> ·
+                          <span class="got">148.2 MiB de 238.0 MiB</span> ·
+                          <span class="spd">4.2 MiB/s</span> · ETA <span class="eta">21s</span>
+                        </p>
+                      </div>
+                      <div class="row-act">
+                        <span class="mini-btn" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" d="M10 5v14M14 5v14" />
+                          </svg>
+                        </span>
+                      </div>
+                      <div class="row-bar" aria-hidden="true"><span style="width: 62.3%"></span></div>
+                    </li>
+
+                    <li class="row" data-state="paused" data-path="~/Music/Live at the park.flac">
+                      <span class="rail" aria-hidden="true"></span>
+                      <span class="row-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+                          <rect x="6" y="5" width="4" height="14" rx="1" />
+                          <rect x="14" y="5" width="4" height="14" rx="1" />
+                        </svg>
+                      </span>
+                      <div class="row-main">
+                        <p class="row-title">Live at the park — full set</p>
+                        <p class="row-sub">FLAC · con metadatos</p>
+                        <p class="row-meta">En pausa — reanuda desde donde iba</p>
+                      </div>
+                      <div class="row-act">
+                        <span class="mini-btn" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 4l14 8-14 8V4z" />
+                          </svg>
+                        </span>
+                      </div>
+                    </li>
+
+                    <li class="row" data-state="queued" data-total="73400320" data-done="0" data-speed="3600000" data-path="~/Music/Ambient rain.mp3">
+                      <span class="rail" aria-hidden="true"></span>
+                      <span class="row-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                          <circle cx="12" cy="12" r="9" />
+                          <path stroke-linecap="round" d="M12 7v5l3 2" />
+                        </svg>
+                      </span>
+                      <div class="row-main">
+                        <p class="row-title">Ambient rain — three hours</p>
+                        <p class="row-sub">MP3 320 kbps · normalizado</p>
+                        <p class="row-meta">En cola</p>
+                      </div>
+                      <div class="row-act">
+                        <span class="mini-btn" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                          </svg>
+                        </span>
+                      </div>
+                    </li>
+
+                    <li class="row" data-state="done" data-path="~/Videos/Wireless keyboard teardown.mp4">
+                      <span class="rail" aria-hidden="true"></span>
+                      <span class="row-icon">
+                        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
+                        </svg>
+                      </span>
+                      <div class="row-main">
+                        <p class="row-title">Wireless keyboard teardown</p>
+                        <p class="row-sub">1080p · MP4</p>
+                        <p class="row-meta path">~/Videos/Wireless keyboard teardown.mp4</p>
+                      </div>
+                      <div class="row-act">
+                        <span class="mini-btn" aria-hidden="true">
+                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z" />
+                          </svg>
+                        </span>
+                      </div>
+                    </li>
+                  </ol>
+                </div>
+              </div>
+            </div>
+            <figcaption>
+              The app itself, drawn in HTML at real size — a 208 px sidebar, 13 px rows and
+              the 2 px state rail. Not a screenshot: it stays sharp at any density.
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="sec" id="queue" aria-labelledby="queue-title">
+        <div class="wrap sec-inner">
+          <div class="sec-rail">
+            <span class="stub" aria-hidden="true"></span>
+            <span class="idx">01</span>
+          </div>
+          <div class="sec-body">
+            <h2 id="queue-title">One tray, read at a glance</h2>
+            <p class="lead">
+              A download queue turns into a black box when every row looks the same. Here each
+              job carries a 2 px rail on its left edge, and the rail is the state. You read a
+              dozen downloads the way you read a progress bar: without stopping.
+            </p>
+
+            <ul class="states">
+              <li>
+                <span class="rail is-live" aria-hidden="true"></span>
+                <span class="state-name">Downloading</span>
+                <span class="state-note is-data">62.3% · 148.2 MiB of 238.0 MiB · 4.2 MiB/s · ETA 21s</span>
+              </li>
+              <li>
+                <span class="rail is-done" aria-hidden="true"></span>
+                <span class="state-name">Done</span>
+                <span class="state-note">Writes the path it landed on, and opens the folder in one click</span>
+              </li>
+              <li>
+                <span class="rail is-paused" aria-hidden="true"></span>
+                <span class="state-name">Paused</span>
+                <span class="state-note">Keeps the bytes already on disk; resumes from there</span>
+              </li>
+              <li>
+                <span class="rail is-error" aria-hidden="true"></span>
+                <span class="state-name">Failed</span>
+                <span class="state-note">Shows what yt-dlp said, and retries with the same options</span>
+              </li>
+              <li>
+                <span class="rail is-wait" aria-hidden="true"></span>
+                <span class="state-name">Waiting</span>
+                <span class="state-note">Held for a free slot; the order is yours to change</span>
+              </li>
+            </ul>
+
+            <div class="notes">
+              <p>
+                Pending rows reorder with Pointer Events — a finger, a mouse or the arrow keys —
+                so the order still works on a phone. The queue is persisted: close the app,
+                reopen it, and yt-dlp resumes the partial file.
+              </p>
+              <p>
+                Up to eight downloads at once, each with its own pause control. When a job ends
+                and the window is not in front, a system notification says so.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="formats" aria-labelledby="formats-title">
+        <div class="wrap sec-inner">
+          <div class="sec-rail">
+            <span class="stub" aria-hidden="true"></span>
+            <span class="idx">02</span>
+          </div>
+          <div class="sec-body">
+            <h2 id="formats-title">The formats the link actually has</h2>
+            <p class="lead">
+              Downlink asks the site what it serves and lists the real resolutions, not a fixed
+              menu that fails halfway. Pick a container, an audio format, a clip, subtitles.
+            </p>
+
+            <dl class="spec">
+              <div><dt>Video</dt><dd>MP4 · MKV · WEBM</dd></div>
+              <div><dt>Resolutions</dt><dd>Whatever the link reports, up to 2160p</dd></div>
+              <div><dt>Audio</dt><dd>MP3 · M4A · OGG · OPUS · FLAC · WAV · original</dd></div>
+              <div><dt>Presets</dt><dd>Best · 1080p · MP3 320k · FLAC · original</dd></div>
+              <div><dt>Clip</dt><dd>Start and end as <code>mm:ss</code> or <code>h:mm:ss</code></dd></div>
+              <div><dt>Subtitles</dt><dd>Any language, auto-generated included, embedded or as <code>.srt</code></dd></div>
+              <div><dt>Volume</dt><dd>±20 dB, plus normalisation through ffmpeg</dd></div>
+              <div><dt>Metadata</dt><dd>Title, artist and cover art written into the file</dd></div>
+            </dl>
+
+            <p class="small">
+              Playlists and channels list their videos so you queue the ones you want in one go.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="engine" aria-labelledby="engine-title">
+        <div class="wrap sec-inner">
+          <div class="sec-rail">
+            <span class="stub" aria-hidden="true"></span>
+            <span class="idx">03</span>
+          </div>
+          <div class="sec-body">
+            <h2 id="engine-title">The engine arrives with the app</h2>
+            <p class="lead">
+              Most downloaders stop working the day the site changes, and fixing them means
+              installing something by hand. Downlink keeps its own tools instead: it fetches the
+              official build, verifies it and runs it before trusting it.
+            </p>
+
+            <div class="parts">
+              <article>
+                <h3>yt-dlp</h3>
+                <p>
+                  The downloader. If it is missing or stale, Downlink pulls the official release,
+                  checks its SHA-256 and runs it once. Your own copy is respected if you have one.
+                </p>
+                <p class="tag">verified · auto-updated</p>
+              </article>
+              <article>
+                <h3>ffmpeg + ffprobe</h3>
+                <p>
+                  Remux, convert, trim, filter the audio and embed subtitles or cover art. Fetched
+                  and verified the same way, or taken from your system.
+                </p>
+                <p class="tag">verified · auto-updated</p>
+              </article>
+              <article>
+                <h3>QuickJS</h3>
+                <p>
+                  A 2.5 MB JavaScript runtime. Without one, yt-dlp cannot solve YouTube's
+                  challenges; Downlink brings it so there is nothing left to install.
+                </p>
+                <p class="tag">bundled</p>
+              </article>
+            </div>
+
+            <ul class="rows-list">
+              <li>
+                <span class="rl">Browser cookies</span>
+                <span class="rv">Brave, Firefox, Chrome and friends, for restricted content</span>
+              </li>
+              <li>
+                <span class="rl">SponsorBlock</span>
+                <span class="rv">Removes or marks sponsorship, intro, outro and filler</span>
+              </li>
+              <li>
+                <span class="rl">Android</span>
+                <span class="rv">yt-dlp, ffmpeg, ffprobe, Python and QuickJS live inside the APK</span>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="themes" aria-labelledby="themes-title">
+        <div class="wrap sec-inner">
+          <div class="sec-rail">
+            <span class="stub" aria-hidden="true"></span>
+            <span class="idx">04</span>
+          </div>
+          <div class="sec-body">
+            <h2 id="themes-title">Ten themes, applied instantly</h2>
+            <p class="lead">
+              This page runs on the app's own tokens. Pick a theme below and it repaints where
+              you stand — the same ten that ship with Downlink, plus an accent colour of your
+              own, your wallpaper behind the panels, and a pywal or wallust palette on ricing
+              setups.
+            </p>
+
+            <div class="swatches" role="group" aria-label="Theme">
+              <button type="button" class="swatch" data-apply="downlink-dark" aria-pressed="true">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Dark</span>
+              </button>
+              <button type="button" class="swatch" data-apply="downlink-light" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Light</span>
+              </button>
+              <button type="button" class="swatch" data-apply="catppuccin-mocha" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Catppuccin</span>
+              </button>
+              <button type="button" class="swatch" data-apply="catppuccin-latte" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Latte</span>
+              </button>
+              <button type="button" class="swatch" data-apply="nord" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Nord</span>
+              </button>
+              <button type="button" class="swatch" data-apply="dracula" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Dracula</span>
+              </button>
+              <button type="button" class="swatch" data-apply="gruvbox-dark" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Gruvbox</span>
+              </button>
+              <button type="button" class="swatch" data-apply="tokyo-night" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Tokyo Night</span>
+              </button>
+              <button type="button" class="swatch" data-apply="rose-pine" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Rosé Pine</span>
+              </button>
+              <button type="button" class="swatch" data-apply="solarized-light" aria-pressed="false">
+                <span class="sw-chips" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="swatch-name">Solarized</span>
+              </button>
+            </div>
+            <p class="small">
+              The window above is already wearing it — your choice is remembered on this browser
+              only.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="sec" id="install" aria-labelledby="install-title">
+        <div class="wrap sec-inner">
+          <div class="sec-rail">
+            <span class="stub" aria-hidden="true"></span>
+            <span class="idx">05</span>
+          </div>
+          <div class="sec-body">
+            <h2 id="install-title">Install</h2>
+            <p class="lead">
+              Every release publishes all six packages. Pick your system, copy the command, or
+              take the installer straight from <a href="https://github.com/SyberFoxx/downlink/releases/latest" target="_blank" rel="noopener">Releases</a>.
+            </p>
+
+            <div class="chips" role="group" aria-label="System">
+              <button type="button" aria-pressed="true" data-target="deb">Debian · Ubuntu</button>
+              <button type="button" aria-pressed="false" data-target="fedora">Fedora · RHEL</button>
+              <button type="button" aria-pressed="false" data-target="suse">openSUSE</button>
+              <button type="button" aria-pressed="false" data-target="arch">Arch · Manjaro</button>
+              <button type="button" aria-pressed="false" data-target="appimage">AppImage</button>
+              <button type="button" aria-pressed="false" data-target="windows">Windows</button>
+              <button type="button" aria-pressed="false" data-target="android">Android</button>
+            </div>
+
+            <div class="cmd">
+              <button type="button" class="copy" data-copy aria-label="Copy the command">
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 7.5V6.108c0-1.135.845-2.098 1.976-2.192.373-.03.748-.057 1.123-.08M15.75 18H18a2.25 2.25 0 0 0 2.25-2.25V6.108c0-1.135-.845-2.098-1.976-2.192a48.424 48.424 0 0 0-1.123-.08M15.75 18.75v-1.875a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 9.75 12.375v-1.5A3.375 3.375 0 0 0 6.375 7.5H5.25m11.9-3.664A2.251 2.251 0 0 0 15 2.25h-1.5a2.251 2.251 0 0 0-2.15 1.586m5.8 0c.065.21.1.433.1.664v.75h-6V4.5c0-.231.035-.454.1-.664M6.75 7.5H4.875c-.621 0-1.125.504-1.125 1.125v12c0 .621.504 1.125 1.125 1.125h9.75c.621 0 1.125-.504 1.125-1.125V16.5a9 9 0 0 1-9-9Z" />
+                </svg>
+                <span aria-live="polite">Copy</span>
+              </button>
+              <pre><code data-cmd>sudo apt install ./Downlink_*_amd64.deb</code></pre>
+            </div>
+            <p class="small" data-cmd-note>
+              Download the .deb from Releases, then run this where it landed.
+            </p>
+
+            <p class="small">
+              Every release also publishes its SHA-256 sums, so you can check a download before
+              running it.
+            </p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="wrap foot-inner">
+        <div class="foot-brand">
+          <a class="brand" href="./" aria-label="Downlink, home">
+            <img src="assets/icon.svg" alt="" width="24" height="24" />
+            <span>Downlink</span>
+          </a>
+          <p>Download video and audio from 1,800 sites. Rust core, Tauri 2, Svelte 5.</p>
+        </div>
+        <nav class="foot-cols" aria-label="Links">
+          <div>
+            <h2>Product</h2>
+            <a href="https://github.com/SyberFoxx/downlink/releases/latest" target="_blank" rel="noopener">Releases</a>
+            <a href="https://github.com/SyberFoxx/downlink#readme" target="_blank" rel="noopener">Readme</a>
+            <a href="https://github.com/SyberFoxx/downlink/blob/main/CHANGELOG.md" target="_blank" rel="noopener">Changelog</a>
+            <a href="https://github.com/SyberFoxx/downlink/blob/main/LICENSE" target="_blank" rel="noopener">License</a>
+          </div>
+          <div>
+            <h2>Elsewhere</h2>
+            <a href="https://github.com/SyberFoxx/downlink" target="_blank" rel="noopener">Repository</a>
+            <a href="https://github.com/SyberFoxx/downlink/issues" target="_blank" rel="noopener">Issues</a>
+            <a href="https://github.com/SyberFoxx/downlink/blob/main/README.es.md" target="_blank" rel="noopener">Readme en español</a>
+          </div>
+        </nav>
+      </div>
+      <div class="wrap foot-legal">
+        <p>© 2026 Ramses Sotomayor · MIT</p>
+        <p>Not affiliated with YouTube or any site it downloads from.</p>
+      </div>
+    </footer>
+
+    <script src="main.js" defer></script>
+  </body>
+</html>

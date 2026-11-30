@@ -5,6 +5,11 @@ Todo lo notable de Downlink se documenta aquí.
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/),
 y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
+## [Sin publicar]
+
+### Added
+- **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo y los comandos de instalación de cada sistema. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
+
 ## [1.0.1] - 2026-11-28
 
 ### Changed

@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Not found — Downlink</title>
+    <!--
+      Una dirección equivocada no deja al visitante en un callejón: vuelve al
+      inicio. La ruta es absoluta a propósito; con `./` una URL anidada
+      (/downlink/a/b) resolvía a una carpeta que tampoco existe y el rebote se
+      repetía.
+    -->
+    <meta http-equiv="refresh" content="0; url=/downlink/" />
+    <link rel="icon" href="/downlink/assets/icon.svg" type="image/svg+xml" />
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #030712;
+        color: #9ca3af;
+        font: 15px/1.6 ui-sans-serif, system-ui, sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+      a {
+        color: #f3f4f6;
+      }
+    </style>
+  </head>
+  <body>
+    <p>
+      This page does not exist. <a href="/downlink/">Back to Downlink</a>
+    </p>
+  </body>
+</html>
