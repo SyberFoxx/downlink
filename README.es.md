@@ -8,12 +8,13 @@
 
 **Descargador de vídeo y audio para escritorio y Android, con una interfaz moderna**
 
+[![Sitio](https://img.shields.io/badge/sitio-downlink-7c3aed?style=flat)](https://syberfoxx.github.io/downlink/)
 [![CI](https://github.com/SyberFoxx/downlink/actions/workflows/ci.yml/badge.svg)](https://github.com/SyberFoxx/downlink/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Tauri](https://img.shields.io/badge/Tauri-2.x-blueviolet?logo=tauri&logoColor=white)](https://tauri.app)
 [![Svelte](https://img.shields.io/badge/Svelte-5-orange?logo=svelte&logoColor=white)](https://svelte.dev)
 
-[English](README.md) | **Español**
+[English](README.md) | **Español** · [Sitio](https://syberfoxx.github.io/downlink/)
 
 </div>
 
