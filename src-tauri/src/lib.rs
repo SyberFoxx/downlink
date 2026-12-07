@@ -479,7 +479,26 @@ pub fn run() {
     #[cfg(target_os = "linux")]
     apply_webkit_workarounds();
 
-    tauri::Builder::default()
+    // La instancia única va primero, como pide el plugin. En escritorio, abrir
+    // la app otra vez enfoca la ventana que ya existe en vez de crear una cola
+    // paralela sobre el mismo `queue.json`.
+    #[cfg(desktop)]
+    let mut builder = tauri::Builder::default();
+    #[cfg(not(desktop))]
+    let builder = tauri::Builder::default();
+
+    #[cfg(desktop)]
+    {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+        }));
+    }
+
+    builder
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
