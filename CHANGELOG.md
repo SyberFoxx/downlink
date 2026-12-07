@@ -10,6 +10,12 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ### Added
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
 
+### Fixed
+- **Las notificaciones de Android 13+ ya llegan**: se declara `POST_NOTIFICATIONS` y se pide en runtime al arrancar. Antes el sistema descartaba el aviso de «Descarga completada» y el de fallo, aunque el servicio en primer plano siguiera vivo
+- **Abrir la app dos veces ya no crea dos colas**: el plugin de instancia única enfoca la ventana que ya existe. Antes dos ventanas escribían el mismo `queue.json` y la última en guardar pisaba el trabajo de la otra
+- **La ventana tiene Content Security Policy**: `default-src 'self'`, imágenes solo por `https:` y el IPC acotado a `ipc:`/`http://ipc.localhost`. Antes `csp` era `null`, así que cualquier inyección alcanzaba los comandos que lanzan binarios
+- **Los instaladores de Windows se firman** si el repositorio tiene `WINDOWS_CERTIFICATE_BASE64` y `WINDOWS_CERTIFICATE_PASSWORD`; sin ellos el release sigue y avisa. SmartScreen deja de mostrar «Editor desconocido» cuando el certificado está cargado
+
 ## [1.0.1] - 2026-11-28
 
 ### Changed

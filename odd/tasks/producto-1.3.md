@@ -1,0 +1,62 @@
+# Producto 1.3 — lo que falta para ser completo
+
+Fase 3 de la auditoría de Downlink (2026-12-07). La app ya hace lo difícil
+(cola, subtítulos, recorte, SponsorBlock, historial, temas). Lo que falta es
+alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
+
+## Specs
+
+- **S1** i18n ES/EN: detección del idioma del sistema y selector manual; los
+  textos salen de Rust a códigos con mapas en el frontend.
+- **S2** Escritorio: al copiar un enlace aparece una burbuja «Descargar»; nada
+  se descarga sin confirmación.
+- **S3** `--split-chapters`: partir por capítulos en audio y vídeo, con nombres
+  por capítulo.
+- **S4** `--download-archive`: bajar solo lo nuevo de un canal o playlist, con el
+  archivo de historial por destino.
+- **S5** Plantilla de nombre de archivo configurable, con vista previa del
+  resultado.
+- **S6** `--limit-rate` y `--proxy` en Ajustes, con validación del valor.
+- **S7** Menú nativo y atajos: Ctrl+V pegar, Ctrl+F buscar, Ctrl+, ajustes.
+- **S8** Importar un lote desde un `.txt` (una URL por línea) y pegarlo entero.
+- **S9** Cola: multi-selección, «reintentar todos los fallidos» y prioridad por
+  fila.
+- **S10** Android: elegir carpeta destino con SAF (`ACTION_OPEN_DOCUMENT_TREE`) y
+  permiso persistente, además de las colecciones de MediaStore.
+- **S11** Android TV: navegación por D-pad y foco real, o se quita `leanback` del
+  manifest para no prometer lo que no hay.
+- **S12** APK más liviano: comprimir el stdlib de Python y excluir tests, con
+  medición antes/después del tamaño instalado.
+- **S13** Deshacer al vaciar el historial y al limpiar la cola terminada.
+
+## Tasks
+
+- T1 — S1 — Extraer los textos de Rust a códigos y montar el mapa ES/EN con selector — PENDIENTE
+- T2 — S2 — Vigilancia del portapapeles en escritorio con burbuja de confirmación — PENDIENTE
+- T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — PENDIENTE
+- T4 — S4 — `--download-archive` por destino y su archivo de estado — PENDIENTE
+- T5 — S5 — Plantilla de nombre configurable con vista previa — PENDIENTE
+- T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — PENDIENTE
+- T7 — S7 — Menú nativo y los tres atajos — PENDIENTE
+- T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — PENDIENTE
+- T9 — S9 — Multi-selección, reintentar todos y prioridad en la cola — PENDIENTE
+- T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — PENDIENTE
+- T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — PENDIENTE
+- T12 — S12 — Adelgazar el APK y medir el tamaño antes/después — PENDIENTE
+- T13 — S13 — Deshacer en vaciar historial y limpiar cola — PENDIENTE
+
+## Log
+
+- **L1** «mira lo que haremos, anota todo eso en tareas, para que entiendas como
+  se toman mis tareas en cada aplicacion, busca Mihari, es mi app para ver mis
+  tareas pendientes por favor, asi sabes como anotarlas y tenerlas, anotalas por
+  ahora»
+- **L2** La auditoría confirmó que ya existen formatos, calidad, volumen,
+  normalización, metadatos, miniatura, recorte, subtítulos (idiomas, automáticos,
+  incrustados) y SponsorBlock con categorías. No se reabren.
+- **L3** La app está 100% en español dentro de Rust y Svelte, mientras README y
+  sitio están en inglés. S1 se hace antes de añadir más texto nuevo.
+- **L4** `--split-chapters`, `--download-archive`, `--limit-rate`, `--proxy` y
+  `--concurrent-fragments` no aparecen hoy en `ytdlp.rs`.
+- **L5** Android declara `leanback` pero la UI no tiene foco ni D-pad: o se
+  adapta, o se retira la promesa.
