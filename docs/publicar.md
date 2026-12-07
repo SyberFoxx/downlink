@@ -19,6 +19,24 @@ workflow lo detecta y **no lo publica** (mejor una release sin APK que una con
 un archivo que no abre). Android tampoco acepta una actualización firmada con
 otra clave, así que el keystore se genera una vez y se guarda.
 
+## Una sola vez: la firma de Windows
+
+El job de Windows firma los `.msi` y el `.exe` de NSIS solo si existen estos
+secretos en el repositorio:
+
+| Secreto | Qué es |
+|---|---|
+| `WINDOWS_CERTIFICATE_BASE64` | el `.pfx` del certificado en base64 |
+| `WINDOWS_CERTIFICATE_PASSWORD` | contraseña del `.pfx` |
+
+En Linux: `base64 -w0 certificado.pfx`. En Windows:
+`[Convert]::ToBase64String([IO.File]::ReadAllBytes("certificado.pfx"))`.
+
+Sin ellos el release sigue igual que el APK sin firmar, pero SmartScreen muestra
+«Editor desconocido» en cada instalación. Hace falta un certificado de una CA
+(OV o EV); uno autofirmado no cambia nada, Windows lo sigue marcando como
+desconocido. Con OV la reputación se gana con el tiempo; con EV es inmediata.
+
 ## Cada versión
 
 0. **Mirar la auditoría de dependencias**: el job ignora una lista concreta de

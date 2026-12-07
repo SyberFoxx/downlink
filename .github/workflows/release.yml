@@ -16,6 +16,10 @@ jobs:
   bundle:
     name: Instaladores — ${{ matrix.nombre }}
     runs-on: ${{ matrix.os }}
+    # Un secreto vacío deja la firma de Windows desactivada y el release sigue;
+    # con el certificado cargado, los instaladores salen firmados.
+    env:
+      WINDOWS_CERTIFICATE_BASE64: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
     strategy:
       fail-fast: false
       matrix:
@@ -60,6 +64,35 @@ jobs:
 
       - name: Compilar instaladores
         run: npm run tauri build -- --bundles ${{ matrix.bundles }}
+
+      # Sin firma, SmartScreen muestra «Editor desconocido» en cada .msi y .exe:
+      # es la fricción de instalación número uno en Windows. Si el secreto no
+      # está, el release sigue igual que el APK sin firmar, con un aviso.
+      - name: Firmar instaladores (Windows)
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE_BASE64 != ''
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          $pfx = Join-Path $env:RUNNER_TEMP 'downlink.pfx'
+          [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERTIFICATE_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'No se encontró signtool.exe en el runner' }
+          $artefactos = @(Get-ChildItem 'src-tauri/target/release/bundle' -Recurse -File -Include *.msi,*.exe)
+          foreach ($archivo in $artefactos) {
+            & $signtool sign /fd SHA256 /f $pfx /p $env:WINDOWS_CERTIFICATE_PASSWORD `
+              /tr http://timestamp.digicert.com /td SHA256 $archivo.FullName
+            if ($LASTEXITCODE -ne 0) { throw "La firma falló: $($archivo.Name)" }
+          }
+          Remove-Item $pfx
+          Write-Host "Firmados $($artefactos.Count) instaladores."
+
+      - name: Aviso de firma (Windows)
+        if: runner.os == 'Windows' && env.WINDOWS_CERTIFICATE_BASE64 == ''
+        shell: pwsh
+        run: Write-Host "::warning::Sin WINDOWS_CERTIFICATE_BASE64 los instaladores van sin firmar y SmartScreen mostrará «Editor desconocido»."
 
       - name: Subir instaladores como artefacto
         uses: actions/upload-artifact@v4
