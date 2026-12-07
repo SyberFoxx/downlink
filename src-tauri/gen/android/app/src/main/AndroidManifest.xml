@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Android 13+ exige este permiso en runtime para que la notificación de
+         «Descarga completada» llegue a la bandeja. Sin él, el aviso de fin se
+         pierde aunque el servicio en primer plano siga vivo. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Descargas que siguen al salir de la app: sin el servicio en primer plano
          el sistema congela o mata el proceso y la descarga se queda a medias. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
