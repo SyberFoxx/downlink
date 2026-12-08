@@ -1,0 +1,45 @@
+# Actualización y diagnóstico 1.2
+
+Fase 2 de la auditoría de Downlink (2026-12-07). Hoy la app solo avisa que hay
+una versión nueva y enlaza a GitHub; en Android hay que reinstalar a mano. Y
+cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
+
+## Specs
+
+- **S1** Actualización automática en escritorio: `tauri-plugin-updater` contra
+  las releases de GitHub, con descarga, verificación de firma, instalación y
+  reinicio. Linux y Windows.
+- **S2** El release publica `latest.json` firmado (minisign) junto a los
+  instaladores; sin ese archivo la actualización automática no puede verificar.
+- **S3** Android: el APK se actualiza desde la app con `PackageInstaller` y
+  `REQUEST_INSTALL_PACKAGES`, comprobando versión y firma antes de instalar.
+- **S4** Diagnóstico exportable: un botón «Copiar informe» con versiones de
+  motores, sistema y las últimas 200 líneas de stderr de yt-dlp.
+- **S5** Log estructurado a archivo con rotación (`tauri-plugin-log`); es la
+  fuente del informe de S4 y sobrevive al cierre de la app.
+- **S6** `--concurrent-fragments` configurable (por defecto 4) y visible en
+  Ajustes; se mide el antes/después en una descarga de YouTube.
+
+## Tasks
+
+- T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — PENDIENTE
+- T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
+- T3 — S5 — Log a archivo rotado y su ruta en Ajustes — PENDIENTE
+- T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — PENDIENTE
+- T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — PENDIENTE
+- T6 — S3 — Actualización del APK con `PackageInstaller`, verificando versión y firma — PENDIENTE
+
+## Log
+
+- **L1** «mira lo que haremos, anota todo eso en tareas, para que entiendas como
+  se toman mis tareas en cada aplicacion, busca Mihari, es mi app para ver mis
+  tareas pendientes por favor, asi sabes como anotarlas y tenerlas, anotalas por
+  ahora»
+- **L2** Hoy `app_update.rs` solo compara versiones y abre la release; no hay
+  `tauri-plugin-updater` ni `latest.json` en `release.yml`.
+- **L3** En Android no hay `REQUEST_INSTALL_PACKAGES` ni uso de
+  `PackageInstaller`; la release solo enlaza al APK.
+- **L4** `--concurrent-fragments` no aparece en `ytdlp.rs`; es la mejora de
+  velocidad más grande que queda y no cambia el resultado del archivo.
+- **L5** Depende de la fase 1 solo para publicar en el mismo release; el trabajo
+  de código es independiente.

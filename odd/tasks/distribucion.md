@@ -1,0 +1,38 @@
+# Distribución — que la app se encuentre
+
+Trabajo paralelo a las tres fases (auditoría del 2026-12-07). Hoy hay `.deb`,
+`.rpm`, AppImage, `.msi`, NSIS y APK. Falta todo lo que hace que alguien la
+descubra e instale sin pelearse con el sistema.
+
+## Specs
+
+- **S1** Windows: manifiestos de winget y Scoop, actualizados en cada release.
+- **S2** Linux: paquete en AUR y en Flathub, construidos desde el código.
+- **S3** ZIP portable de Windows para quien no puede instalar.
+- **S4** `SHA256SUMS` firmado con GPG y la clave pública en el repo.
+- **S5** `scripts/bump.sh` actualiza los cinco sitios de versión
+  (`package.json`, `package-lock.json` ×2, `tauri.conf.json`, `Cargo.toml`) y
+  falla si queda uno atrás.
+- **S6** Notas de release generadas desde `CHANGELOG.md`, sin escribir dos veces.
+
+## Tasks
+
+- T1 — S1 — Publicar winget y Scoop y automatizar su actualización — PENDIENTE
+- T2 — S2 — AUR y Flathub desde el código con sus manifiestos — PENDIENTE
+- T3 — S3 — ZIP portable de Windows en cada release — PENDIENTE
+- T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
+- T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — PENDIENTE
+- T6 — S6 — Notas de release desde `CHANGELOG.md` — PENDIENTE
+
+## Log
+
+- **L1** «mira lo que haremos, anota todo eso en tareas, para que entiendas como
+  se toman mis tareas en cada aplicacion, busca Mihari, es mi app para ver mis
+  tareas pendientes por favor, asi sabes como anotarlas y tenerlas, anotalas por
+  ahora»
+- **L2** `release.yml` construye deb/rpm/AppImage en Ubuntu 22.04 y msi/nsis en
+  Windows, más el APK; sube `SHA256SUMS.txt` sin firmar.
+- **L3** La versión vive en cinco archivos y ya está documentada como trampa en
+  `AGENTS.md`; S5 la vuelve imposible de olvidar.
+- **L4** Flathub exige construir desde el código con un manifiesto propio; es el
+  trabajo más largo de este documento y el de mayor alcance en Linux.

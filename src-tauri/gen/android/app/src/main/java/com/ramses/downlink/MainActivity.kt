@@ -1,9 +1,14 @@
 package com.ramses.downlink
 
+import android.Manifest
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 
 class MainActivity : TauriActivity() {
   /**
@@ -32,8 +37,36 @@ class MainActivity : TauriActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
+    requestNotificationPermission()
     deliverNativeLibraryDir()
     deliverSharedText(intent)
+  }
+
+  /**
+   * Pide POST_NOTIFICATIONS en Android 13+.
+   *
+   * El aviso de «Descarga completada» que manda Rust pasa por el plugin de
+   * notificaciones, pero el sistema lo descarta si la app no tiene el permiso.
+   * Se pide al arrancar porque la descarga puede terminar con la app en segundo
+   * plano, que es justo cuando el aviso importa; Android deja de preguntar
+   * después de dos negativas.
+   */
+  private fun requestNotificationPermission() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+    val granted = ContextCompat.checkSelfPermission(
+      this,
+      Manifest.permission.POST_NOTIFICATIONS,
+    ) == PackageManager.PERMISSION_GRANTED
+    if (granted) return
+    ActivityCompat.requestPermissions(
+      this,
+      arrayOf(Manifest.permission.POST_NOTIFICATIONS),
+      NOTIFICATION_PERMISSION_REQUEST,
+    )
+  }
+
+  private companion object {
+    const val NOTIFICATION_PERMISSION_REQUEST = 1001
   }
 
   override fun onNewIntent(intent: Intent) {

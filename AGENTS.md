@@ -213,7 +213,12 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 - **Notificaciones** (`tauri-plugin-notification`, vía `NotificationExt`):
   `Queue::notify_finished()` avisa al terminar o fallar, pero **solo** con
   `Settings.notify_on_finish` activo y, en escritorio, **solo si la ventana no
-  tiene el foco** (si está delante, el usuario ya lo ve).
+  tiene el foco** (si está delante, el usuario ya lo ve). En **Android 13+** el
+  permiso `POST_NOTIFICATIONS` lo pide `MainActivity.requestNotificationPermission()`
+  al arrancar; sin él el sistema descarta el aviso.
+- **Instancia única** (`tauri-plugin-single-instance`, solo escritorio): se
+  registra como primer plugin en `lib.rs` y enfoca la ventana existente. Sin él,
+  dos ventanas comparten `queue.json` y la última en guardar pisa a la otra.
 - **Carpeta de descarga** (`Settings.download_dir`): `settings::download_dir()`
   resuelve la carpeta configurada (creándola con `create_dir_all`) o, si no hay,
   la del sistema. El comando `default_download_dir` la expone para que la UI
@@ -438,6 +443,11 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 - **Español** en comentarios, docs, textos de UI y mensajes de error. Mensajes claros y accionables (dicen qué hacer, no solo qué falló).
 - **Nada de `unwrap()`** en rutas que manejen entrada del usuario: usa `Result` + mensajes.
 - Rust: `cargo fmt` y `clippy -D warnings` deben estar limpios. Tests unitarios junto al código (`#[cfg(test)] mod tests`).
+- **CSP activa** en `tauri.conf.json` (`security.csp` y `security.devCsp`):
+  `script-src 'self'` (Tauri añade nonces/hashes a los scripts inline),
+  `style-src 'self' 'unsafe-inline'` por los `style="…"` de los temas, e
+  `img-src` con `https:` para las miniaturas. Si añadís un origen externo (CDN,
+  fuente web), ampliá su directiva o el webview lo bloquea.
 - Ninguna promesa se queda sin gestionar: si una acción puede fallar (guardar
   ajustes, un comando Tauri…), se captura y se avisa (toast o mensaje en
   contexto). **Nada de errores silenciosos.**
@@ -557,8 +567,11 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   los artefactos sin publicar — sirve para probar el workflow, incluido el APK).
 - Job **bundle** (matriz ubuntu + windows): `npm run tauri build -- --bundles …`
   → `.deb`, `.rpm` y AppImage en Linux; `.msi` y NSIS en Windows. En Linux
-  instala además `libfuse2` y `patchelf` (necesarios para el AppImage). Los
-  binarios se suben como artefactos.
+  instala además `libfuse2` y `patchelf` (necesarios para el AppImage). En
+  Windows firma los instaladores con `signtool` si existen
+  `WINDOWS_CERTIFICATE_BASE64` y `WINDOWS_CERTIFICATE_PASSWORD`; sin ellos
+  avisa y el release sigue (ver `docs/publicar.md`). Los binarios se suben como
+  artefactos.
 - Job **android** (ubuntu): instala JDK 17 + SDK + NDK r28, construye los
   motores con `scripts/android-engine.sh` (cacheado por hash del script; el
   script ya es reanudable por `stamps`), compila con `tauri android build --apk`
