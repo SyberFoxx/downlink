@@ -1058,6 +1058,18 @@ fn progress_tick(parts: &[&str]) -> ProgressTick {
     }
 }
 
+/// Nombre del archivo de historial de descargas (uno por carpeta de destino).
+pub const ARCHIVE_FILE: &str = ".downlink-archive";
+
+/// Añade `--download-archive` antes del separador `--` y la URL, que son los
+/// dos últimos argumentos. El archivo vive en la carpeta de destino, así que
+/// cada destino lleva su propio historial.
+fn add_archive_arg(args: &mut Vec<String>, dir: &Path) {
+    let pos = args.len().saturating_sub(2);
+    let archivo = dir.join(ARCHIVE_FILE).display().to_string();
+    args.splice(pos..pos, ["--download-archive".to_string(), archivo]);
+}
+
 /// Lanza el proceso de yt-dlp con las tuberías listas para leer.
 pub fn spawn_process(
     settings: &Settings,
@@ -1065,7 +1077,10 @@ pub fn spawn_process(
     options: &DownloadOptions,
     out_dir: &Path,
 ) -> Result<(Child, ChildStdout, ChildStderr), String> {
-    let args = build_download_args(settings, url, options);
+    let mut args = build_download_args(settings, url, options);
+    if settings.download_archive {
+        add_archive_arg(&mut args, out_dir);
+    }
 
     let mut child = engine::ytdlp_command()
         .args(&args)
@@ -1799,6 +1814,24 @@ mod tests {
             args.windows(2)
                 .any(|w| w == ["--output", "%(upload_date)s - %(title)s.%(ext)s"])
         );
+    }
+
+    #[test]
+    fn el_archivo_de_historial_va_antes_de_la_url() {
+        let mut args = build_download_args(
+            &no_cookies(),
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        add_archive_arg(&mut args, Path::new("/tmp/descargas"));
+
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--download-archive", "/tmp/descargas/.downlink-archive"])
+        );
+        // La URL y su separador siguen al final.
+        assert_eq!(args[args.len() - 2], "--");
+        assert_eq!(args.last().unwrap(), "https://vimeo.com/1");
     }
 
     #[test]

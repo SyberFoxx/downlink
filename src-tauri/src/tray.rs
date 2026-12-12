@@ -4,7 +4,7 @@ use std::sync::Mutex;
 
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::queue::{JobStatus, JobView};
 
@@ -13,6 +13,8 @@ static LAST_TOOLTIP: Mutex<String> = Mutex::new(String::new());
 
 const TRAY_ID: &str = "downlink-tray";
 const MENU_SHOW: &str = "show";
+const MENU_SEARCH: &str = "search";
+const MENU_SETTINGS: &str = "settings";
 const MENU_QUIT: &str = "quit";
 
 /// Acorta un texto largo para el tooltip, sin partir por la mitad de un carácter.
@@ -59,9 +61,17 @@ fn tooltip_text(jobs: &[JobView]) -> String {
 /// soporta; en ese caso la app sigue funcionando con normalidad.
 pub fn setup(app: &AppHandle) -> tauri::Result<()> {
     let show = MenuItem::with_id(app, MENU_SHOW, "Mostrar Downlink", true, None::<&str>)?;
+    let search = MenuItem::with_id(
+        app,
+        MENU_SEARCH,
+        "Buscar en el historial",
+        true,
+        None::<&str>,
+    )?;
+    let settings = MenuItem::with_id(app, MENU_SETTINGS, "Ajustes", true, None::<&str>)?;
     let quit = MenuItem::with_id(app, MENU_QUIT, "Salir", true, None::<&str>)?;
     let separator = PredefinedMenuItem::separator(app)?;
-    let menu = Menu::with_items(app, &[&show, &separator, &quit])?;
+    let menu = Menu::with_items(app, &[&show, &search, &settings, &separator, &quit])?;
 
     let mut builder = TrayIconBuilder::with_id(TRAY_ID)
         .menu(&menu)
@@ -71,6 +81,14 @@ pub fn setup(app: &AppHandle) -> tauri::Result<()> {
         .tooltip("Downlink")
         .on_menu_event(|app, event| match event.id().as_ref() {
             MENU_SHOW => show_window(app),
+            MENU_SEARCH => {
+                show_window(app);
+                let _ = app.emit("navigate", "buscar");
+            }
+            MENU_SETTINGS => {
+                show_window(app);
+                let _ = app.emit("navigate", "ajustes");
+            }
             MENU_QUIT => app.exit(0),
             _ => {}
         })

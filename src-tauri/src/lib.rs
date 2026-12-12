@@ -2,6 +2,8 @@ mod app_update;
 mod engine;
 mod foreground;
 mod history;
+mod informe;
+mod lote;
 mod media_store;
 mod persist;
 mod queue;
@@ -216,6 +218,90 @@ async fn get_queue(state: State<'_, QueueState>) -> Result<Vec<JobView>, String>
 #[tauri::command]
 async fn get_history(app: tauri::AppHandle) -> Result<Vec<history::HistoryEntry>, String> {
     Ok(app.state::<HistoryState>().list().await)
+}
+
+/// Lee un `.txt` con un lote de enlaces (una URL por línea, o cualquiera que
+/// aparezca en el texto). El tope de tamaño está en `lote`.
+#[tauri::command]
+fn read_text_file(path: String) -> Result<String, String> {
+    lote::read_bounded(std::path::Path::new(&path))
+}
+
+/// Informe de diagnóstico listo para copiar: versiones, sistema, ajustes y las
+/// últimas líneas de `stderr` de yt-dlp. No incluye el proxy (puede llevar
+/// credenciales).
+#[tauri::command]
+async fn diagnostic_report(app: tauri::AppHandle) -> String {
+    let settings = {
+        let state = app.state::<SettingsState>();
+        let guard = state.0.lock().await;
+        guard.clone()
+    };
+    let info = ytdlp::engine_info().await;
+
+    let report = informe::Report {
+        version: env!("CARGO_PKG_VERSION").to_string(),
+        os: std::env::consts::OS.to_string(),
+        arch: std::env::consts::ARCH.to_string(),
+        ytdlp_version: info.ytdlp_version,
+        ytdlp_source: info.ytdlp_source,
+        ffmpeg_version: info.ffmpeg_version,
+        ffmpeg_source: info.ffmpeg_source,
+        js_runtime: info.js_runtime,
+        settings: vec![
+            (
+                "Descargas simultáneas".into(),
+                settings.concurrency.to_string(),
+            ),
+            (
+                "Fragmentos".into(),
+                settings.concurrent_fragments.to_string(),
+            ),
+            (
+                "Límite de velocidad".into(),
+                settings
+                    .limit_rate
+                    .clone()
+                    .unwrap_or_else(|| "sin límite".into()),
+            ),
+            (
+                "Proxy".into(),
+                if settings.proxy.is_some() {
+                    "configurado".into()
+                } else {
+                    "sin proxy".into()
+                },
+            ),
+            (
+                "Plantilla".into(),
+                settings::filename_template(&settings).to_string(),
+            ),
+            (
+                "Archivo de historial".into(),
+                if settings.download_archive {
+                    "sí"
+                } else {
+                    "no"
+                }
+                .into(),
+            ),
+            (
+                "Cola persistente".into(),
+                if settings.persist_queue { "sí" } else { "no" }.into(),
+            ),
+            (
+                "Notificaciones".into(),
+                if settings.notify_on_finish {
+                    "sí"
+                } else {
+                    "no"
+                }
+                .into(),
+            ),
+        ],
+        stderr: informe::last_stderr(),
+    };
+    report.render()
 }
 
 /// Ruta del archivo de registro (para mostrarla en Ajustes).
@@ -550,6 +636,7 @@ pub fn run() {
 
     builder
         .plugin(log_plugin)
+        .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
@@ -625,6 +712,8 @@ pub fn run() {
             take_shared_text,
             get_history,
             log_file_path,
+            diagnostic_report,
+            read_text_file,
             remove_history,
             clear_history,
             get_settings,
