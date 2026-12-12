@@ -34,6 +34,9 @@ de código.
   formateadores; no dependen del DOM.
 - **S13** `SettingsView.svelte` partida por secciones y los tests de `ytdlp.rs`
   movidos a `tests/`; ningún archivo de producción pasa de ~800 líneas.
+- **S14** Los overrides `DOWNLINK_YTDLP` y `DOWNLINK_FFMPEG` mandan también al
+  lanzar el motor, no solo al informar del origen en Ajustes: descargas y
+  sondeos usan el binario que el usuario indicó.
 
 ## Tasks
 
@@ -48,9 +51,10 @@ de código.
 - T9 — S9 — `SEND_MULTIPLE` y filtro `VIEW` http/https en el manifest y en `MainActivity` — PENDIENTE
 - T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — HECHO
 - T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — PENDIENTE
-- T12 — S12 — Tests de `options.ts` y de los formateadores — PENDIENTE
+- T12 — S12 — Tests de `options.ts` y de los formateadores — HECHO
 - T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — PENDIENTE
 - T14 — S1 — Probar la notificación de fin en un Android 13+ real: no hay dispositivo conectado en esta máquina — PENDIENTE
+- T15 — S14 — Hacer que `ytdlp_command()` respete `DOWNLINK_YTDLP`; test del orden override → gestionado → incluido — HECHO
 
 ## Log
 
@@ -98,3 +102,14 @@ de código.
   borra la anterior, y `normalize_ids` asigna id a los historiales guardados
   antes de este cambio. `remove_history` pasa a borrar por `id`; la UI usa ese id
   como clave y para el botón de re-descarga.
+
+- **L12** T15 implementada: `ytdlp_command()` elige el binario con
+  `executable_with_override`, que prueba `DOWNLINK_YTDLP` antes que la copia
+  gestionada o la incluida en el APK, igual que `resolve()` informa. La función
+  es pura y tiene cuatro tests (override, gestionada, valor vacío, nombre del
+  PATH). Antes la variable solo cambiaba lo que decía Ajustes: la ejecución real
+  seguía con el motor de siempre.
+- **L13** T12 implementada: `options.test.ts` (39 casos con `utils.test.ts`)
+  cubre timecodes, contenedor efectivo, resolución más cercana, calidad sin
+  recompresión, resumen de la fila, presets y los formateadores de bytes,
+  velocidad, ETA, fechas y rutas de galería. `npm test` pasa de 11 a 50.

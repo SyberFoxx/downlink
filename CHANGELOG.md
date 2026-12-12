@@ -8,10 +8,12 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **`scripts/bump.sh`**: sube la versión en los cinco sitios donde vive y falla si alguno se queda atrás. Antes había que tocar `package.json`, `package-lock.json` (dos veces), `tauri.conf.json` y `Cargo.toml` a mano
 - **La cola reintenta sola los fallos pasajeros**: cuando un fallo es de red (cortes, tiempos agotados) o una respuesta 403/429/5xx, el trabajo vuelve a intentarse a los 2 s y a los 8 s reanudando el `.part`, y la fila dice cuánto falta para el siguiente intento. Un 404 o un vídeo privado siguen fallando de inmediato, sin esperas inútiles
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
 
 ### Fixed
+- **`DOWNLINK_YTDLP` ya manda de verdad**: el override por entorno se usaba solo para informar del motor en Ajustes; descargas y sondeos seguían lanzando la copia gestionada o la del `PATH`. Ahora el binario que se ejecuta es el que se informa
 - **Un enlace con guiones ya no se lee como opción de yt-dlp**: la URL de descarga y la del sondeo van después de `--`, así que una cadena con pinta de bandera se trata como enlace y no puede tocar la configuración del motor
 - **Repetir una descarga ya no borra la anterior del historial**: cada entrada tiene su propio id y su fecha, así que volver a bajar el mismo enlace deja las dos versiones en vez de reemplazar la vieja
 - **Las notificaciones de Android 13+ ya llegan**: se declara `POST_NOTIFICATIONS` y se pide en runtime al arrancar. Antes el sistema descartaba el aviso de «Descarga completada» y el de fallo, aunque el servicio en primer plano siguiera vivo

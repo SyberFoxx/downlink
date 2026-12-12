@@ -439,11 +439,34 @@ pub fn ytdlp() -> Option<(PathBuf, Source)> {
 /// dónde está el stdlib (`PYTHONHOME`). Manda la copia gestionada —la que la app
 /// mantiene al día— y el zipapp del APK sirve para funcionar nada más instalar.
 pub fn ytdlp_command() -> Command {
-    let app = managed_path("yt-dlp")
-        .filter(|path| path.is_file())
-        .or_else(|| bundled(BUNDLED_YTDLP))
-        .unwrap_or_else(|| PathBuf::from("yt-dlp"));
+    let override_ = std::env::var("DOWNLINK_YTDLP").ok();
+    let app = executable_with_override(
+        override_.as_deref(),
+        managed_path("yt-dlp").filter(|path| path.is_file()),
+        bundled(BUNDLED_YTDLP),
+        "yt-dlp",
+    );
     ytdlp_command_for(&app)
+}
+
+/// Elige el binario que se va a lanzar. Misma prioridad que [`resolve`], pero
+/// con los candidatos ya recogidos, para poder probarla sin tocar el entorno.
+///
+/// Antes de esto el override por entorno solo servía para informar del motor en
+/// Ajustes: descargas y sondeos seguían usando la copia gestionada o el `PATH`.
+fn executable_with_override(
+    override_: Option<&str>,
+    managed: Option<PathBuf>,
+    bundled: Option<PathBuf>,
+    default: &str,
+) -> PathBuf {
+    override_
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .or(managed)
+        .or(bundled)
+        .unwrap_or_else(|| PathBuf::from(default))
 }
 
 /// Proceso de `yt-dlp` para un fichero concreto (el gestionado, el del APK o uno
@@ -563,6 +586,49 @@ mod tests {
                 "programa inesperado: {program}"
             );
         }
+    }
+
+    /// `DOWNLINK_YTDLP` manda también al lanzar el motor, no solo al informar
+    /// del origen en Ajustes.
+    #[test]
+    fn el_override_de_entorno_manda_en_la_ejecucion() {
+        let elegido = executable_with_override(
+            Some("/tmp/falso/yt-dlp"),
+            Some(PathBuf::from("/tmp/gestionado/yt-dlp")),
+            Some(PathBuf::from("/tmp/apk/libytdlp.so")),
+            "yt-dlp",
+        );
+        assert_eq!(elegido, PathBuf::from("/tmp/falso/yt-dlp"));
+    }
+
+    #[test]
+    fn sin_override_manda_la_copia_gestionada() {
+        let elegido = executable_with_override(
+            None,
+            Some(PathBuf::from("/tmp/gestionado/yt-dlp")),
+            Some(PathBuf::from("/tmp/apk/libytdlp.so")),
+            "yt-dlp",
+        );
+        assert_eq!(elegido, PathBuf::from("/tmp/gestionado/yt-dlp"));
+    }
+
+    #[test]
+    fn un_override_vacio_o_en_blanco_se_ignora() {
+        let gestionado = PathBuf::from("/tmp/gestionado/yt-dlp");
+        for vacio in [Some(""), Some("   ")] {
+            assert_eq!(
+                executable_with_override(vacio, Some(gestionado.clone()), None, "yt-dlp"),
+                gestionado
+            );
+        }
+    }
+
+    #[test]
+    fn sin_nada_mas_cae_en_el_nombre_del_path() {
+        assert_eq!(
+            executable_with_override(None, None, None, "yt-dlp"),
+            PathBuf::from("yt-dlp")
+        );
     }
 
     /// Fuera de Android no hay motores incluidos en la aplicación.
