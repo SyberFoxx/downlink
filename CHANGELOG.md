@@ -8,6 +8,10 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Informe de diagnóstico**: «Copiar informe» en Ajustes copia al portapapeles las versiones de los motores, el sistema, los ajustes activos y las últimas 200 líneas de yt-dlp, sin el proxy ni las cookies. Es lo que hay que pegar al pedir ayuda
+- **Bajar solo lo nuevo**: un `.downlink-archive` por carpeta de destino guarda los ids ya bajados y los salta, pensado para canales y playlists
+- **Importar un lote desde un `.txt`**: el botón «Importar .txt» lee las URLs del archivo y las encola igual que un pegado múltiple
+- **Atajos y menú de bandeja**: `Ctrl+,` abre Ajustes, `Ctrl+F` lleva al buscador del historial, y el menú de la bandeja suma «Buscar en el historial» y «Ajustes»
 - **Plantilla de nombre de archivo** configurable en Ajustes, con vista previa en vivo y validación (tiene que incluir `%(ext)s` y no puede crear carpetas). Por defecto se usa la de siempre, `%(title)s [%(id)s].%(ext)s`
 - **Registro a archivo con rotación**: todo lo que loguea la app (arranque, fin y fallo de cada descarga) queda en `downlink.log` (5 MB, se conserva el más reciente) y su ruta se muestra en Ajustes
 - **Deshacer** al vaciar el historial y al limpiar las completadas de la cola: la vista se vacía al instante y hay 6 s para recuperarla antes de borrar de verdad

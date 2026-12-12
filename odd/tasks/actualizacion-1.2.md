@@ -25,7 +25,7 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
 - T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — PENDIENTE
 - T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
 - T3 — S5 — Log a archivo rotado y su ruta en Ajustes — HECHO
-- T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — PENDIENTE
+- T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — HECHO
 - T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — HECHO
 - T6 — S3 — Actualización del APK con `PackageInstaller`, verificando versión y firma — PENDIENTE
 
@@ -57,3 +57,10 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
   ruta y Ajustes la muestra (no en Android, donde no es accesible). Verificado
   en una ejecución aislada: el archivo se crea con la línea de arranque. Queda
   de base para el informe de T4.
+
+- **L8** T4 implementada: `diagnostic_report` junta versión, sistema y
+  arquitectura, versiones y origen de yt-dlp/ffmpeg, runtime JS, los ajustes
+  activos (sin el proxy, que puede llevar credenciales, y sin cookies) y las
+  últimas 200 líneas de `stderr` de yt-dlp desde un buffer en memoria
+  (`informe.rs`). Ajustes lo copia con `tauri-plugin-clipboard-manager`. En una
+  ejecución real, el portapapeles quedó con el informe completo.
