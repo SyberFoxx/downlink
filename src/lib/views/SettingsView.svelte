@@ -9,6 +9,7 @@
     defaultDownloadDir,
     detectBrowsers,
     engineInfo,
+    logFilePath,
     openExternal,
     pickCookiesFile,
     pickDownloadFolder,
@@ -20,6 +21,7 @@
   } from "$lib/api";
   import EngineUpdateRow from "$lib/components/EngineUpdateRow.svelte";
   import Logo from "$lib/components/Logo.svelte";
+  import { DEFAULT_FILENAME_TEMPLATE, previewTemplate } from "$lib/options";
   import { settings } from "$lib/settings.svelte";
   import { toast } from "$lib/toast.svelte";
   import { appUpdate, checkForAppUpdate } from "$lib/update.svelte";
@@ -58,6 +60,8 @@
   let androidFolders = $state<string[]>([]);
   /** Versión del binario, para la sección «Acerca de». */
   let version = $state("");
+  /** Archivo de registro, para poder enseñarlo (solo escritorio). */
+  let logPath = $state<string | null>(null);
 
   /**
    * Nombre corto y legible de una carpeta propia de la app. La ruta completa es
@@ -140,7 +144,7 @@
     // deshabilitados para siempre.
     try {
       await settings.load();
-      const [detected, info, defaultDir, hasTray, ownFolders, ver] =
+      const [detected, info, defaultDir, hasTray, ownFolders, ver, log] =
         await Promise.all([
           detectBrowsers(),
           engineInfo(),
@@ -148,6 +152,7 @@
           trayAvailable(),
           isAndroid() ? appFolders() : Promise.resolve([]),
           appVersion().catch(() => ""),
+          logFilePath().catch(() => null),
         ]);
       browsers = detected;
       engine = info;
@@ -155,6 +160,7 @@
       trayOk = hasTray;
       androidFolders = ownFolders;
       version = ver;
+      logPath = log;
       if (!settings.value.cookiesBrowser && detected.length > 0) {
         settings.value.cookiesBrowser = detected[0].id;
       }
@@ -434,6 +440,12 @@
       update={updateJsRuntime}
       onChanged={refreshEngine}
     />
+
+    {#if logPath && !isAndroid()}
+      <p class="mt-3 text-[11px] text-ink-faint">
+        Registro: <span class="copyable font-mono break-all text-ink-muted">{logPath}</span>
+      </p>
+    {/if}
   </section>
 
   <!-- Compartir desde otras apps (solo Android) -->
@@ -573,6 +585,25 @@
         Se crea si no existe. Se aplica a las descargas nuevas.
       </p>
     {/if}
+
+    <label class="mt-4 block">
+      <span class="mb-1 block text-xs text-ink-muted">Plantilla de nombre de archivo</span>
+      <input
+        type="text"
+        value={settings.value.filenameTemplate ?? ""}
+        oninput={(event) =>
+          (settings.value.filenameTemplate = event.currentTarget.value || null)}
+        placeholder={DEFAULT_FILENAME_TEMPLATE}
+        aria-label="Plantilla de nombre de archivo"
+        class="tap w-full rounded-lg border border-line bg-surface/50 px-3 py-2 font-mono text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+      />
+      <span class="mt-1 block text-[11px] text-ink-faint">
+        Campos de yt-dlp; tiene que incluir <code class="font-mono">%(ext)s</code> y no
+        puede llevar «/». Vista previa: <span class="text-ink-soft">{previewTemplate(
+            settings.value.filenameTemplate ?? DEFAULT_FILENAME_TEMPLATE,
+          )}</span>
+      </span>
+    </label>
 
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
       <label class="block">

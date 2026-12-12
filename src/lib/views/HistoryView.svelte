@@ -24,6 +24,9 @@
   let errorMessage = $state<string | null>(null);
   let busy = $state<number | null>(null);
   let confirmingClear = $state(false);
+  /** Entradas ocultas mientras corre la ventana de «Deshacer». */
+  let undoEntries = $state<HistoryEntry[] | null>(null);
+  let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   onMount(load);
 
@@ -84,13 +87,32 @@
     }
   }
 
-  async function clearAll() {
-    try {
-      await clearHistory();
-      entries = [];
-    } catch (e) {
-      errorMessage = extractError(e);
-    }
+  /**
+   * Vacía la vista al instante y deja 6 s para deshacer; solo entonces borra
+   * el archivo. Si el borrado falla, se recupera lo que había.
+   */
+  function clearAll() {
+    const previas = entries;
+    entries = [];
+    undoEntries = previas;
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = setTimeout(async () => {
+      undoTimer = null;
+      undoEntries = null;
+      try {
+        await clearHistory();
+      } catch (e) {
+        entries = previas;
+        errorMessage = extractError(e);
+      }
+    }, 6000);
+  }
+
+  function undoClear() {
+    if (undoTimer) clearTimeout(undoTimer);
+    undoTimer = null;
+    if (undoEntries) entries = undoEntries;
+    undoEntries = null;
   }
 
   /** Confirmación en dos pasos (sin diálogos nativos). */
@@ -124,6 +146,20 @@
       </button>
     {/if}
   </header>
+
+  {#if undoEntries}
+    <div
+      class="mb-6 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-4 py-2.5 text-sm text-ink-soft"
+    >
+      <span>Historial vaciado; se borra del disco en unos segundos.</span>
+      <button
+        class="tap shrink-0 rounded-md border border-line px-2.5 py-1 text-xs text-ink transition-colors hover:bg-surface"
+        onclick={undoClear}
+      >
+        Deshacer
+      </button>
+    </div>
+  {/if}
 
   {#if entries.length > 0}
     <div
@@ -185,7 +221,7 @@
         </div>
       {/each}
     </div>
-  {:else if entries.length === 0}
+  {:else if entries.length === 0 && !undoEntries}
     <div
       class="flex flex-col items-center rounded-2xl border border-line bg-surface/20 px-6 py-16 text-center"
     >

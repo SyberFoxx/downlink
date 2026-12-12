@@ -32,6 +32,8 @@ sha2 = "0.10"
 tar = "0.4"
 lzma-rs = "0.3"
 zip = { version = "9", default-features = false, features = ["deflate"] }
+tauri-plugin-log = "2"
+log = "0.4"
 
 # El texto que comparte otra app entra por JNI desde `MainActivity` (ver
 # `src/share.rs`): es la única vía antes de que exista la webview.

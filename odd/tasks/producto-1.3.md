@@ -35,7 +35,7 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T2 — S2 — Vigilancia del portapapeles en escritorio con burbuja de confirmación — PENDIENTE
 - T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — PENDIENTE
 - T4 — S4 — `--download-archive` por destino y su archivo de estado — PENDIENTE
-- T5 — S5 — Plantilla de nombre configurable con vista previa — PENDIENTE
+- T5 — S5 — Plantilla de nombre configurable con vista previa — HECHO
 - T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — HECHO
 - T7 — S7 — Menú nativo y los tres atajos — PENDIENTE
 - T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — PENDIENTE
@@ -43,7 +43,7 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — PENDIENTE
 - T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — PENDIENTE
 - T12 — S12 — Adelgazar el APK y medir el tamaño antes/después — PENDIENTE
-- T13 — S13 — Deshacer en vaciar historial y limpiar cola — PENDIENTE
+- T13 — S13 — Deshacer en vaciar historial y limpiar cola — HECHO
 
 ## Log
 
@@ -67,3 +67,14 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
   sea `http`, `https`, `socks4` o `socks5` (mensaje en el toast). El límite se
   pasa en `build_download_args` y el proxy en `common_args`, así que también
   aplica al sondeo. Tests de validadores y de argumentos.
+
+- **L7** T5 implementada: `Settings.filename_template` (o la de siempre) llega
+  como `--output`; `save_settings` exige `%(ext)s`, rechaza separadores y limita
+  a 120 caracteres con un mensaje claro. La vista previa de Ajustes sustituye
+  los campos conocidos (título, id, extensión, fecha…), entiende el truncado
+  `%(title).80s` y deja intactos los desconocidos. Tests de backend y frontend.
+- **L8** T13 implementada en las dos vistas, sin tocar el backend: «Vaciar
+  historial» y «Limpiar completadas» ocultan al instante y muestran «Deshacer»
+  durante 6 s; solo entonces se llama a `clear_history` o `clear_finished`. En
+  la cola las terminadas se filtran por id hasta que el backend las quita; si el
+  borrado del historial falla, se recuperan las entradas y se avisa.

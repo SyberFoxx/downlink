@@ -31,6 +31,33 @@ export function defaultOptions(): DownloadOptions {
   };
 }
 
+/** Plantilla de nombre por defecto (igual que `settings.rs` en Rust). */
+export const DEFAULT_FILENAME_TEMPLATE = "%(title)s [%(id)s].%(ext)s";
+
+/** Valores de ejemplo para la vista previa de la plantilla. */
+const TEMPLATE_SAMPLES: Record<string, string> = {
+  title: "Mi vídeo",
+  id: "dQw4w9WgXcQ",
+  ext: "mp4",
+  uploader: "Mi canal",
+  channel: "Mi canal",
+  upload_date: "20260115",
+  resolution: "1080p",
+  playlist_index: "01",
+  duration: "3:45",
+};
+
+/**
+ * Sustituye los campos de yt-dlp que conocemos por valores de ejemplo. Los
+ * campos desconocidos se dejan tal cual: es una vista previa, no una promesa.
+ */
+export function previewTemplate(template: string): string {
+  return template.replace(
+    /%\(([a-zA-Z0-9_]+)\)(?:\.\d+)?[sd]/g,
+    (coincidencia, campo: string) => TEMPLATE_SAMPLES[campo] ?? coincidencia,
+  );
+}
+
 /** Segundos → "mm:ss" o "h:mm:ss" (para mostrar en la UI). */
 export function formatTimecode(seconds?: number | null): string {
   if (seconds == null || !isFinite(seconds) || seconds < 0) return "";

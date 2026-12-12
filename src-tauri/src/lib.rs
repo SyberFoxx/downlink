@@ -218,6 +218,15 @@ async fn get_history(app: tauri::AppHandle) -> Result<Vec<history::HistoryEntry>
     Ok(app.state::<HistoryState>().list().await)
 }
 
+/// Ruta del archivo de registro (para mostrarla en Ajustes).
+#[tauri::command]
+fn log_file_path(app: tauri::AppHandle) -> Option<String> {
+    app.path()
+        .app_log_dir()
+        .ok()
+        .map(|dir| dir.join("downlink.log").display().to_string())
+}
+
 /// Quita una descarga del historial (por su id; repetir un enlace deja varias).
 #[tauri::command]
 async fn remove_history(app: tauri::AppHandle, id: u64) -> Result<(), String> {
@@ -261,6 +270,12 @@ async fn save_settings(app: tauri::AppHandle, mut settings: Settings) -> Result<
         return Err(format!(
             "El proxy «{proxy}» no es válido. Usa una URL como socks5://127.0.0.1:1080."
         ));
+    }
+    settings.filename_template = settings::clean_optional(settings.filename_template);
+    if let Some(template) = settings.filename_template.as_deref()
+        && let Err(problema) = settings::valid_filename_template(template)
+    {
+        return Err(format!("Plantilla de nombre no válida: {problema}"));
     }
 
     settings::save(&app, &settings)?;
@@ -520,11 +535,26 @@ pub fn run() {
         }));
     }
 
+    // El registro va primero: así recoge también lo que digan los demás plugins.
+    let log_plugin = tauri_plugin_log::Builder::new()
+        .targets([
+            tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::Stdout),
+            tauri_plugin_log::Target::new(tauri_plugin_log::TargetKind::LogDir {
+                file_name: Some("downlink".into()),
+            }),
+        ])
+        .rotation_strategy(tauri_plugin_log::RotationStrategy::KeepOne)
+        .max_file_size(5 * 1024 * 1024)
+        .level(log::LevelFilter::Info)
+        .build();
+
     builder
+        .plugin(log_plugin)
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .setup(|app| {
+            log::info!("Downlink {} arrancando", env!("CARGO_PKG_VERSION"));
             engine::init(app.handle());
             let settings = settings::load(app.handle());
             let concurrency = settings.concurrency as usize;
@@ -594,6 +624,7 @@ pub fn run() {
             get_queue,
             take_shared_text,
             get_history,
+            log_file_path,
             remove_history,
             clear_history,
             get_settings,

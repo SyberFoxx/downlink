@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS: Settings = {
   concurrentFragments: 4,
   limitRate: null,
   proxy: null,
+  filenameTemplate: null,
   autoUpdateYtdlp: true,
   autoDownloadFfmpeg: true,
   autoDownloadJsRuntime: true,
