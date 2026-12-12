@@ -228,15 +228,21 @@ fn read_text_file(path: String) -> Result<String, String> {
 }
 
 /// Abre el selector de carpeta del sistema (SAF) y devuelve el árbol elegido.
+///
+/// Tiene que ser `async`: esperar al usuario bloquea, y un comando síncrono corre
+/// en el hilo principal, que es justo el que necesita atender el selector (antes
+/// provocaba un ANR).
 #[tauri::command]
-fn pick_download_tree() -> Option<String> {
+async fn pick_download_tree() -> Result<Option<String>, String> {
     #[cfg(target_os = "android")]
     {
-        crate::media_store::pick_tree()
+        tauri::async_runtime::spawn_blocking(crate::media_store::pick_tree)
+            .await
+            .map_err(|e| format!("No se pudo abrir el selector de carpetas: {e}"))
     }
     #[cfg(not(target_os = "android"))]
     {
-        None
+        Err("Elegir carpeta del sistema solo está disponible en Android.".to_string())
     }
 }
 
