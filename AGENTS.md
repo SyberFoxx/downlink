@@ -456,6 +456,16 @@ no lo regeneres a la ligera). Piezas clave:
 - **`media_store.rs` / `foreground.rs`**: envoltorios Rust del JNI. Los *pickers*
   copian el archivo elegido al almacenamiento privado (`Android/data/<id>/files/`),
   porque el permiso `content://` es temporal.
+- **Batería**: al primer arranque `MainActivity.maybeAskBatteryExemption()` ofrece,
+  con un `AlertDialog` que lo explica, excluir la app de la optimización de Doze
+  (`ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`). Se guarda en
+  `SharedPreferences("downlink", "battery_exemption_asked")`, así que se pregunta
+  una sola vez. Requiere `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` en el manifest.
+- **Compartir**: el manifest acepta `SEND`, `SEND_MULTIPLE` (text/plain) y `VIEW`
+  de `http`/`https` (categorías `DEFAULT` y `BROWSABLE`). `deliverSharedText`
+  lee `EXTRA_TEXT` como `ArrayList<String>`, como `String[]` o desde `ClipData`,
+  y `dataString` para `VIEW`; el resto (varios enlaces, análisis) lo resuelve el
+  frontend con `handleShared`/`extractUrls`.
 - **Al terminar, los archivos se copian a la galería** (`/sdcard/Movies/Downlink/` en
   vídeo, `Music` en audio) y se pueden abrir con el visor del sistema.
 
@@ -605,6 +615,11 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
     'tools'» **antes** de compilar nada. En `release.yml` va con
     `packages: platform-tools`; el runner ya trae plataformas y build-tools. El
     job de `ci.yml` no usa la acción: le basta el SDK preinstalado.
+14. **Un MP4 suelto no declara `height`**: `video_format` construye
+    `bv*[height<=N]+ba/b[height<=N]`, y un archivo con resolución «unknown» no
+    entra en el filtro, así que la descarga fallaba con «Requested format is not
+    available». Por eso la cadena termina en `/b` (el mejor formato disponible).
+    No quites esa reserva.
 
 ## CI
 

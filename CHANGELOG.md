@@ -8,6 +8,8 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Android: exclusión de la optimización de batería**: al primer arranque, con una explicación, la app ofrece excluirse de Doze para que una descarga larga no se corte con la pantalla apagada. Se pregunta una sola vez
+- **Android: compartir varios enlaces y «Abrir con Downlink»**: el menú de compartir acepta una lista de enlaces y un enlace del navegador se puede abrir directamente con la app
 - **Informe de diagnóstico**: «Copiar informe» en Ajustes copia al portapapeles las versiones de los motores, el sistema, los ajustes activos y las últimas 200 líneas de yt-dlp, sin el proxy ni las cookies. Es lo que hay que pegar al pedir ayuda
 - **Bajar solo lo nuevo**: un `.downlink-archive` por carpeta de destino guarda los ids ya bajados y los salta, pensado para canales y playlists
 - **Importar un lote desde un `.txt`**: el botón «Importar .txt» lee las URLs del archivo y las encola igual que un pegado múltiple
@@ -23,6 +25,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
 
 ### Fixed
+- **Los enlaces directos (un MP4 suelto) ya se descargan**: el selector pedía una resolución que el archivo no declara y fallaba con «Requested format is not available». Ahora cae en el mejor formato disponible
 - **`DOWNLINK_YTDLP` ya manda de verdad**: el override por entorno se usaba solo para informar del motor en Ajustes; descargas y sondeos seguían lanzando la copia gestionada o la del `PATH`. Ahora el binario que se ejecuta es el que se informa
 - **Un enlace con guiones ya no se lee como opción de yt-dlp**: la URL de descarga y la del sondeo van después de `--`, así que una cadena con pinta de bandera se trata como enlace y no puede tocar la configuración del motor
 - **Repetir una descarga ya no borra la anterior del historial**: cada entrada tiene su propio id y su fecha, así que volver a bajar el mismo enlace deja las dos versiones en vez de reemplazar la vieja

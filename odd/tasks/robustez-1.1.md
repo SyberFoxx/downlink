@@ -47,13 +47,13 @@ de código.
 - T5 — S5 — Poner `--` antes de la URL en descarga y sondeo; test que lo fija — HECHO
 - T6 — S6 — Añadir `--windows-filenames` y `--trim-filenames`; probar un título largo en Windows — PENDIENTE
 - T7 — S7 — Reintento con espera creciente para errores transitorios y estado «reintentando» en la fila — HECHO
-- T8 — S8 — Pedir la exclusión de batería en Android, una sola vez y con explicación — PENDIENTE
-- T9 — S9 — `SEND_MULTIPLE` y filtro `VIEW` http/https en el manifest y en `MainActivity` — PENDIENTE
+- T8 — S8 — Pedir la exclusión de batería en Android, una sola vez y con explicación — HECHO
+- T9 — S9 — `SEND_MULTIPLE` y filtro `VIEW` http/https en el manifest y en `MainActivity` — HECHO
 - T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — HECHO
 - T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — PENDIENTE
 - T12 — S12 — Tests de `options.ts` y de los formateadores — HECHO
 - T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — PENDIENTE
-- T14 — S1 — Probar la notificación de fin en un Android 13+ real: no hay dispositivo conectado en esta máquina — PENDIENTE
+- T14 — S1 — Probar la notificación de fin en un Android 13+ real — HECHO
 - T15 — S14 — Hacer que `ytdlp_command()` respete `DOWNLINK_YTDLP`; test del orden override → gestionado → incluido — HECHO
 
 ## Log
@@ -113,3 +113,20 @@ de código.
   cubre timecodes, contenedor efectivo, resolución más cercana, calidad sin
   recompresión, resumen de la fila, presets y los formateadores de bytes,
   velocidad, ETA, fechas y rutas de galería. `npm test` pasa de 11 a 50.
+
+- **L14** T8 implementada y probada en un Galaxy A53 con **Android 16**: al primer
+  arranque aparece el diálogo «Descargas largas» con la explicación; al aceptar,
+  el sistema muestra «Stop optimizing battery usage?» y la app queda en la
+  whitelist (`dumpsys deviceidle whitelist` → `user,com.ramses.downlink`). Se
+  guarda en `SharedPreferences`, así que no vuelve a preguntar.
+- **L15** T9 implementada: el manifest acepta `SEND_MULTIPLE` (text/plain) y
+  `VIEW` de http/https con `BROWSABLE`, y `deliverSharedText` lee `EXTRA_TEXT`
+  como `ArrayList<String>`, como `String[]` o desde `ClipData`, más
+  `dataString` para `VIEW`. Probado en el dispositivo con `am start`: `VIEW`
+  encoló el enlace y `SEND_MULTIPLE` encoló los dos (con lista y con `String[]`).
+- **L16** T14 cerrada en Android 16: el permiso `POST_NOTIFICATIONS` se concedió
+  en runtime y `dumpsys notification` mostró `Descarga completada` (stream de
+  165 s) y `La descarga falló` (MP4 de prueba). De paso se arreglaron dos fallos
+  reales que salieron en la prueba: los MP4 directos sin resolución declarada ya
+  no fallan con «format is not available» (reserva `/b` en el selector) y
+  `SEND_MULTIPLE` acepta `String[]`.
