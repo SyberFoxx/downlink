@@ -24,7 +24,7 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
 
 - T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — PENDIENTE
 - T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
-- T3 — S5 — Log a archivo rotado y su ruta en Ajustes — PENDIENTE
+- T3 — S5 — Log a archivo rotado y su ruta en Ajustes — HECHO
 - T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — PENDIENTE
 - T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — HECHO
 - T6 — S3 — Actualización del APK con `PackageInstaller`, verificando versión y firma — PENDIENTE
@@ -50,3 +50,10 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
   máquina): 3.67 s con 1 fragmento y 4.34 s con 4 — el enlace ya iba a ~48 Mbps,
   así que el cuello era la red, no el servidor; la opción importa cuando el
   sitio limita por conexión.
+
+- **L7** T3 implementada con `tauri-plugin-log`: `stdout` y
+  `<log_dir>/downlink.log` con rotación `KeepOne` a 5 MB. Se registran el
+  arranque y el fin/fallo de cada trabajo; el comando `log_file_path` expone la
+  ruta y Ajustes la muestra (no en Android, donde no es accesible). Verificado
+  en una ejecución aislada: el archivo se crea con la línea de arranque. Queda
+  de base para el informe de T4.

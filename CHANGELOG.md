@@ -8,6 +8,9 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Plantilla de nombre de archivo** configurable en Ajustes, con vista previa en vivo y validación (tiene que incluir `%(ext)s` y no puede crear carpetas). Por defecto se usa la de siempre, `%(title)s [%(id)s].%(ext)s`
+- **Registro a archivo con rotación**: todo lo que loguea la app (arranque, fin y fallo de cada descarga) queda en `downlink.log` (5 MB, se conserva el más reciente) y su ruta se muestra en Ajustes
+- **Deshacer** al vaciar el historial y al limpiar las completadas de la cola: la vista se vacía al instante y hay 6 s para recuperarla antes de borrar de verdad
 - **Fragmentos simultáneos**: Ajustes permite bajar cada archivo en 1, 2, 4, 8 o 16 fragmentos a la vez (`--concurrent-fragments`, 4 por defecto). Acelera HLS/DASH cuando el servidor limita por conexión y no cambia el archivo final
 - **Límite de velocidad y proxy** en Ajustes: se validan al guardar (número con K/M/G; `http`, `https`, `socks4` o `socks5`) y se aplican a descargas y sondeos
 - **Las notas de cada release salen del `CHANGELOG.md`** (`scripts/release-notes.sh`), sin escribirlas dos veces; si la versión no tiene sección, se usan las notas automáticas de GitHub

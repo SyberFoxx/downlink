@@ -201,6 +201,9 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
   `retry_download` a mano reinicia la cuenta.
 - **Quitar**: `cancel_download` marca `cancelled` los trabajos vivos y **quita de
   la lista** los que ya terminaron (`done`/`error`/`cancelled` sin proceso activo).
+- **Limpiar completadas**: la UI oculta las terminadas al instante y deja 6 s con
+  «Deshacer»; solo entonces llama a `clear_finished`. Si el usuario cambia de
+  vista en esos 6 s, el borrado sigue adelante.
 - **Persistencia** (`Settings.persist_queue`, activa por defecto): `queue_store.rs`
   escribe `queue.json` (en `app_config_dir()`) tras cada cambio de cola, con los
   trabajos no terminados y `next_id`. Al arrancar, `Queue::restore()` los
@@ -216,6 +219,14 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 - **Publicación en Android (`publish_if_android`)**: al terminar, el archivo se
   copia a la galería con `media_store::publish_to_media_store` y `displayPath`
   pasa a decir «Guardado en la galería del dispositivo».
+
+### Registro (`tauri-plugin-log`)
+
+La app escribe a `stdout` y a `downlink.log` en `app_log_dir()`
+(`~/.local/share/<identifier>/logs` en Linux), con rotación `KeepOne` a 5 MB.
+Loguea el arranque y el fin o fallo de cada trabajo; la ruta se muestra en
+Ajustes (`log_file_path`). Es la base del futuro «Copiar informe» (T4 de
+`actualizacion-1.2.md`).
 
 ### Bandeja, notificaciones y carpeta de descarga
 
@@ -303,6 +314,10 @@ y con un `id` propio por entrada: repetir un enlace añade otra entrada en vez d
 reemplazar la anterior. Al cargar, `normalize_ids` asigna id a las entradas de
 versiones viejas. La miniatura se guarda como URL, no como bytes.
 
+«Vaciar historial» también es diferido: la lista se oculta y hay 6 s para
+deshacer antes de que `clear_history` toque el archivo. Si el borrado falla, la
+vista recupera las entradas y avisa.
+
 ### Esquema de argumentos
 
 `ytdlp.rs::build_args` es la única fuente de argumentos. Añadir una opción
@@ -313,6 +328,10 @@ Los ajustes **globales** del motor viven en `Settings` y no en `DownloadOptions`
 `--limit-rate` y `--proxy` se añaden en `build_download_args` (el proxy también
 en `common_args`, porque vale para sondear), y `save_settings` los valida con
 `settings::valid_limit_rate` / `valid_proxy` antes de guardarlos.
+
+El nombre del archivo sale de `Settings.filename_template` (o de
+`DEFAULT_FILENAME_TEMPLATE`), validado con `settings::valid_filename_template`:
+tiene que incluir `%(ext)s` y no puede llevar separadores de ruta.
 
 ### Motor (yt-dlp y ffmpeg)
 
@@ -495,7 +514,8 @@ con degradado **violeta→índigo** (`#8b5cf6` → `#7c3aed` → `#4338ca`).
 - **ffmpeg**: obligatorio para convertir formatos y aplicar filtros de audio.
 - Variables de entorno útiles (override, sobre todo en tests): `DOWNLINK_YTDLP` y `DOWNLINK_FFMPEG` (rutas de los binarios), `DOWNLINK_JS_RUNTIME` (runtime forzado), `WEBKIT_DISABLE_DMABUF_RENDERER`.
 - **Config y ajustes persistidos**: `settings.json` y `history.json` dentro de `app_config_dir()` (en Linux, `~/.config/<bundle-id>/`; en Android, `Android/data/<id>/files/`).
-- Los archivos se descargan en `download_dir()` con patrón `%(title)s [%(id)s].%(ext)s`.
+- Los archivos se descargan en `download_dir()` con la plantilla configurable
+  (`%(title)s [%(id)s].%(ext)s` por defecto).
 - **Rendimiento**: el reordenamiento de la cola mide los centros de las filas **una vez** al empezar
   el arrastre y calcula como mucho un frame por movimiento (`requestAnimationFrame`). No vuelvas a
   `getBoundingClientRect()` dentro de `pointermove`: fuerza un reflow por evento.
