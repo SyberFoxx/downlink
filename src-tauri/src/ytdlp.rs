@@ -358,12 +358,13 @@ pub fn effective_container(options: &DownloadOptions) -> Option<&str> {
 /// Cadena de selección de formato (`-f`) para video.
 fn video_format(height: Option<u32>, container: Option<&str>) -> String {
     let limit = height.map(|h| format!("[height<={h}]")).unwrap_or_default();
+    // Un MP4 directo no declara `height` y el filtro `[height<=N]` lo descarta;
+    // la reserva `/b` (solo cuando hay filtro) deja el mejor formato disponible.
+    let reserva = if limit.is_empty() { "" } else { "/b" };
     if container == Some("webm") {
-        // El `/b` final cubre los enlaces directos que no declaran resolución:
-        // `[height<=N]` los descarta y antes la descarga fallaba.
-        format!("bv*[ext=webm]{limit}+ba[ext=webm]/bv*{limit}+ba/b{limit}/b")
+        format!("bv*[ext=webm]{limit}+ba[ext=webm]/bv*{limit}+ba/b{limit}{reserva}")
     } else {
-        format!("bv*{limit}+ba/b{limit}/b")
+        format!("bv*{limit}+ba/b{limit}{reserva}")
     }
 }
 
@@ -1371,7 +1372,7 @@ mod tests {
 
         assert!(
             args.windows(2)
-                .any(|w| w == ["-f", "bv*[height<=1080]+ba/b[height<=1080]"])
+                .any(|w| w == ["-f", "bv*[height<=1080]+ba/b[height<=1080]/b"])
         );
         assert!(
             args.windows(2)
@@ -1422,7 +1423,7 @@ mod tests {
         );
         assert!(
             args.windows(2)
-                .any(|w| w == ["-f", "bv*[height<=2160]+ba/b[height<=2160]"])
+                .any(|w| w == ["-f", "bv*[height<=2160]+ba/b[height<=2160]/b"])
         );
 
         let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &en_4k("webm"));
