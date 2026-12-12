@@ -22,7 +22,7 @@ descubra e instale sin pelearse con el sistema.
 - T3 — S3 — ZIP portable de Windows en cada release — PENDIENTE
 - T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
 - T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — HECHO
-- T6 — S6 — Notas de release desde `CHANGELOG.md` — PENDIENTE
+- T6 — S6 — Notas de release desde `CHANGELOG.md` — HECHO
 
 ## Log
 
@@ -44,3 +44,10 @@ descubra e instale sin pelearse con el sistema.
   Probada en un árbol aparte: `1.0.1 → 9.9.9` solo tocó las cinco líneas (el
   lock no se reformateó), y falla con un JSON roto o un `[package]` sin
   `version`. `AGENTS.md` ya documenta el script.
+
+- **L6** T6 implementada con `scripts/release-notes.sh <versión>`: imprime la
+  sección del `CHANGELOG.md` hasta la siguiente cabecera y falla si no existe o
+  está vacía. El job `release` la usa como `--notes-file` y cae en
+  `--generate-notes` si la versión no tiene sección. Probado con `1.0.1` (sale
+  solo su bloque, sin la siguiente versión), con `9.9.9` (error 1) y sin
+  argumento (error 2).

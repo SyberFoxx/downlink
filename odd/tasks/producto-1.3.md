@@ -36,7 +36,7 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — PENDIENTE
 - T4 — S4 — `--download-archive` por destino y su archivo de estado — PENDIENTE
 - T5 — S5 — Plantilla de nombre configurable con vista previa — PENDIENTE
-- T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — PENDIENTE
+- T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — HECHO
 - T7 — S7 — Menú nativo y los tres atajos — PENDIENTE
 - T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — PENDIENTE
 - T9 — S9 — Multi-selección, reintentar todos y prioridad en la cola — PENDIENTE
@@ -60,3 +60,10 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
   `--concurrent-fragments` no aparecen hoy en `ytdlp.rs`.
 - **L5** Android declara `leanback` pero la UI no tiene foco ni D-pad: o se
   adapta, o se retira la promesa.
+
+- **L6** T6 implementada: `Settings.limit_rate` y `Settings.proxy` con dos
+  campos en Ajustes. `save_settings` recorta espacios, convierte el vacío en
+  `null` y rechaza un límite que no sea un número con K/M/G o un proxy que no
+  sea `http`, `https`, `socks4` o `socks5` (mensaje en el toast). El límite se
+  pasa en `build_download_args` y el proxy en `common_args`, así que también
+  aplica al sondeo. Tests de validadores y de argumentos.

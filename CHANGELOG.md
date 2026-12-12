@@ -8,6 +8,9 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Fragmentos simultáneos**: Ajustes permite bajar cada archivo en 1, 2, 4, 8 o 16 fragmentos a la vez (`--concurrent-fragments`, 4 por defecto). Acelera HLS/DASH cuando el servidor limita por conexión y no cambia el archivo final
+- **Límite de velocidad y proxy** en Ajustes: se validan al guardar (número con K/M/G; `http`, `https`, `socks4` o `socks5`) y se aplican a descargas y sondeos
+- **Las notas de cada release salen del `CHANGELOG.md`** (`scripts/release-notes.sh`), sin escribirlas dos veces; si la versión no tiene sección, se usan las notas automáticas de GitHub
 - **`scripts/bump.sh`**: sube la versión en los cinco sitios donde vive y falla si alguno se queda atrás. Antes había que tocar `package.json`, `package-lock.json` (dos veces), `tauri.conf.json` y `Cargo.toml` a mano
 - **La cola reintenta sola los fallos pasajeros**: cuando un fallo es de red (cortes, tiempos agotados) o una respuesta 403/429/5xx, el trabajo vuelve a intentarse a los 2 s y a los 8 s reanudando el `.part`, y la fila dice cuánto falta para el siguiente intento. Un 404 o un vídeo privado siguen fallando de inmediato, sin esperas inútiles
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri

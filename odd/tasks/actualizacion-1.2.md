@@ -26,7 +26,7 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
 - T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
 - T3 — S5 — Log a archivo rotado y su ruta en Ajustes — PENDIENTE
 - T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — PENDIENTE
-- T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — PENDIENTE
+- T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — HECHO
 - T6 — S3 — Actualización del APK con `PackageInstaller`, verificando versión y firma — PENDIENTE
 
 ## Log
@@ -43,3 +43,10 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
   velocidad más grande que queda y no cambia el resultado del archivo.
 - **L5** Depende de la fase 1 solo para publicar en el mismo release; el trabajo
   de código es independiente.
+
+- **L6** T5 implementada: `Settings.concurrent_fragments` (1–16, por defecto 4)
+  se pasa como `--concurrent-fragments`, se acota al guardar y se elige en
+  Ajustes. Medido con un HLS de prueba de 30 s (YouTube exige cookies en esta
+  máquina): 3.67 s con 1 fragmento y 4.34 s con 4 — el enlace ya iba a ~48 Mbps,
+  así que el cuello era la red, no el servidor; la opción importa cuando el
+  sitio limita por conexión.
