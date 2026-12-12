@@ -25,6 +25,7 @@ export interface ProbeInfo {
 
 export type JobStatus =
   | "queued"
+  | "retrying"
   | "downloading"
   | "processing"
   | "paused"
@@ -82,6 +83,8 @@ export interface QueueJob {
   etaSecs: number | null;
   filePath: string | null;
   message: string | null;
+  /** Reintentos automáticos ya consumidos. */
+  attempts?: number;
   /** Postprocesador en curso (`Merger`, `Metadata`…), si lo hay. */
   phase?: string | null;
   /** Stream que baja ahora: `video` o `audio`. */
@@ -90,6 +93,8 @@ export interface QueueJob {
 
 /** Una descarga completada, guardada en el historial. */
 export interface HistoryEntry {
+  /** Identificador estable: repetir un enlace crea otra entrada. */
+  id: number;
   url: string;
   title: string;
   thumbnail: string | null;

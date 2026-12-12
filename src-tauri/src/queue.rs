@@ -18,10 +18,16 @@ pub const QUEUE_EVENT: &str = "queue-updated";
 /// Intervalo mínimo entre emisiones de progreso (evita saturar el frontend).
 const EMIT_INTERVAL: Duration = Duration::from_millis(200);
 
+/// Reintentos automáticos antes de dar el trabajo por fallido. Con el primero
+/// original son tres intentos en total.
+const MAX_RETRIES: u32 = 2;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum JobStatus {
     Queued,
+    /// Falló por algo pasajero y espera su siguiente intento.
+    Retrying,
     Downloading,
     Processing,
     Paused,
@@ -68,6 +74,9 @@ pub struct JobView {
     pub eta_secs: Option<u64>,
     pub file_path: Option<String>,
     pub message: Option<String>,
+    /// Reintentos automáticos ya consumidos (para la espera creciente).
+    #[serde(default)]
+    pub attempts: u32,
     #[serde(default)]
     pub phase: Option<String>,
     #[serde(default)]
@@ -96,10 +105,51 @@ impl JobView {
             eta_secs: None,
             file_path: None,
             message: None,
+            attempts: 0,
             phase: None,
             stream: None,
         }
     }
+}
+
+/// ¿El fallo parece pasajero? Solo los de red y las respuestas 403/429/5xx
+/// suelen resolverse solos; un 404 o un vídeo privado no se arreglan repitiendo.
+fn is_transient_failure(stderr: &str) -> bool {
+    let text = stderr.to_lowercase();
+    const MARCAS: &[&str] = &[
+        "http error 403",
+        "http error 408",
+        "http error 429",
+        "http error 500",
+        "http error 502",
+        "http error 503",
+        "http error 504",
+        "temporary failure in name resolution",
+        "name or service not known",
+        "connection reset",
+        "connection refused",
+        "connection aborted",
+        "remote end closed connection",
+        "network is unreachable",
+        "no route to host",
+        "timed out",
+        "incompleteread",
+        "urlopen error",
+        "ssl: ",
+    ];
+    MARCAS.iter().any(|marca| text.contains(marca))
+}
+
+/// Espera antes del intento `attempt` (1 → 2 s, 2 → 8 s) o `None` si ya no
+/// toca reintentar.
+fn retry_delay(attempt: u32, stderr: &str) -> Option<Duration> {
+    if attempt == 0 || attempt > MAX_RETRIES || !is_transient_failure(stderr) {
+        return None;
+    }
+    Some(match attempt {
+        1 => Duration::from_secs(2),
+        _ => Duration::from_secs(8),
+    })
 }
 
 struct Inner {
@@ -178,6 +228,8 @@ fn requeue_finished(jobs: &mut [JobView], id: u64) -> bool {
     job.eta_secs = None;
     job.file_path = None;
     job.message = None;
+    // Un reintento a mano vuelve a empezar la cuenta automática.
+    job.attempts = 0;
     job.phase = None;
     job.stream = None;
     true
@@ -202,6 +254,7 @@ fn restorable_jobs(jobs: &[JobView]) -> Vec<JobView> {
             view.eta_secs = None;
             view.file_path = None;
             view.message = None;
+            view.attempts = 0;
             view.phase = None;
             view.stream = None;
             view
@@ -791,6 +844,8 @@ impl Queue {
         // 2) Fija el estado final (salvo si un comando ya lo dejó terminal).
         let mut completed: Option<HistoryEntry> = None;
         let mut notify_info: Option<(String, bool)> = None;
+        // (id, espera, intento) cuando el fallo merece otro intento automático.
+        let mut retry_at: Option<(u64, Duration, u32)> = None;
         {
             let mut inner = self.inner.lock().await;
             let Some(job) = inner.jobs.iter_mut().find(|j| j.id == id) else {
@@ -836,13 +891,31 @@ impl Queue {
                 job.phase = None;
                 job.stream = None;
             } else {
-                job.status = JobStatus::Error;
                 job.speed_bps = None;
                 job.eta_secs = None;
                 job.phase = None;
                 job.stream = None;
-                job.message = Some(ytdlp::friendly_error(stderr_text));
-                notify_info = Some((job.title.clone(), false));
+                let siguiente = job.attempts + 1;
+                match retry_delay(siguiente, stderr_text) {
+                    Some(espera) => {
+                        // El `.part` sigue en disco: el siguiente intento reanuda
+                        // en vez de empezar de cero. El hueco de concurrencia ya
+                        // está libre, así que otros pendientes avanzan mientras.
+                        job.attempts = siguiente;
+                        job.status = JobStatus::Retrying;
+                        job.message = Some(format!(
+                            "Reintentando en {} s (intento {} de {MAX_RETRIES})…",
+                            espera.as_secs(),
+                            siguiente
+                        ));
+                        retry_at = Some((id, espera, siguiente));
+                    }
+                    None => {
+                        job.status = JobStatus::Error;
+                        job.message = Some(ytdlp::friendly_error(stderr_text));
+                        notify_info = Some((job.title.clone(), false));
+                    }
+                }
             }
         }
 
@@ -860,7 +933,45 @@ impl Queue {
 
         self.emit().await;
 
+        // 4.5) Programa el reintento automático sin bloquear el hueco.
+        if let Some((id, espera, attempt)) = retry_at {
+            let queue = self.clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(espera).await;
+                queue.begin_retry(id, attempt).await;
+            });
+        }
+
         // 5) Hueco libre: intenta arrancar el siguiente pendiente.
+        let settings = self.current_settings().await;
+        self.pump(settings).await;
+    }
+
+    /// Vuelve a poner en cola un trabajo que esperaba su reintento. Comprueba el
+    /// intento para no revivir uno que se canceló mientras esperaba.
+    async fn begin_retry(self: &Arc<Self>, id: u64, attempt: u32) {
+        let reanudar = {
+            let mut inner = self.inner.lock().await;
+            match inner.jobs.iter_mut().find(|job| job.id == id) {
+                Some(job) if job.status == JobStatus::Retrying && job.attempts == attempt => {
+                    job.status = JobStatus::Queued;
+                    job.message = None;
+                    job.percent = None;
+                    job.downloaded_bytes = None;
+                    job.total_bytes = None;
+                    job.speed_bps = None;
+                    job.eta_secs = None;
+                    job.phase = None;
+                    job.stream = None;
+                    true
+                }
+                _ => false,
+            }
+        };
+        if !reanudar {
+            return;
+        }
+        self.emit().await;
         let settings = self.current_settings().await;
         self.pump(settings).await;
     }
@@ -1135,6 +1246,45 @@ mod tests {
     }
 
     #[test]
+    fn reintentar_a_mano_reinicia_los_intentos_automaticos() {
+        let mut failed = job(1, JobStatus::Error);
+        failed.attempts = MAX_RETRIES;
+        let mut jobs = vec![failed];
+        assert!(requeue_finished(&mut jobs, 1));
+        assert_eq!(jobs[0].attempts, 0);
+    }
+
+    #[test]
+    fn solo_reintenta_fallos_pasajeros() {
+        assert!(is_transient_failure(
+            "ERROR: unable to download video data: HTTP Error 403: Forbidden"
+        ));
+        assert!(is_transient_failure("ERROR: [youtube] x: Read timed out"));
+        assert!(is_transient_failure(
+            "ERROR: unable to download webpage: <urlopen error [Errno -3] Temporary failure in name resolution>"
+        ));
+        // Un 404 o un vídeo privado no se arreglan repitiendo.
+        assert!(!is_transient_failure(
+            "ERROR: [youtube] x: HTTP Error 404: Not Found"
+        ));
+        assert!(!is_transient_failure(
+            "ERROR: [youtube] x: Private video. Sign in if you've been granted access"
+        ));
+        assert!(!is_transient_failure(""));
+    }
+
+    #[test]
+    fn la_espera_entre_intentos_crece() {
+        let red = "ERROR: HTTP Error 503: Service Unavailable";
+        assert_eq!(retry_delay(1, red), Some(Duration::from_secs(2)));
+        assert_eq!(retry_delay(2, red), Some(Duration::from_secs(8)));
+        // Agotados los intentos, o con un fallo que no es pasajero, no hay espera.
+        assert_eq!(retry_delay(3, red), None);
+        assert_eq!(retry_delay(1, "ERROR: HTTP Error 404: Not Found"), None);
+        assert_eq!(retry_delay(0, red), None);
+    }
+
+    #[test]
     fn estados_clasificados_correctamente() {
         assert!(JobStatus::Downloading.can_pause());
         assert!(JobStatus::Processing.can_pause());
@@ -1147,6 +1297,10 @@ mod tests {
         assert!(JobStatus::Downloading.is_active());
         assert!(JobStatus::Processing.is_active());
         assert!(!JobStatus::Queued.is_active());
+        // Un trabajo que espera su reintento ni está activo ni terminó.
+        assert!(!JobStatus::Retrying.is_active());
+        assert!(!JobStatus::Retrying.is_finished());
+        assert!(!JobStatus::Retrying.can_pause());
     }
 
     #[test]

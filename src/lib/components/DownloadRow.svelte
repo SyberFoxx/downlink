@@ -45,6 +45,7 @@
 
   const STATUS_LABEL: Record<JobStatus, string> = {
     queued: "En cola",
+    retrying: "Reintentando",
     downloading: "Descargando",
     processing: "Procesando",
     paused: "En pausa",
@@ -117,7 +118,7 @@
         ? 'bg-ok/60'
         : status === 'error'
           ? 'bg-danger/60'
-          : status === 'paused'
+          : status === 'paused' || status === 'retrying'
             ? 'bg-warn/60'
             : 'bg-line'}"
     aria-hidden="true"
@@ -188,6 +189,12 @@
           <rect x="6" y="6" width="12" height="12" rx="2" />
         </svg>
       </span>
+    {:else if status === "retrying"}
+      <span class="grid size-6 shrink-0 place-items-center rounded-full bg-warn/10 text-warn">
+        <svg class="size-3.5 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+      </span>
     {:else}
       <span class="grid size-6 shrink-0 place-items-center text-accent-soft">
         <svg class="size-4 animate-spin" fill="none" viewBox="0 0 24 24">
@@ -226,6 +233,8 @@
         <p class="mt-0.5 text-xs text-ink-muted">
           En pausa — reanuda desde donde iba
         </p>
+      {:else if status === "retrying"}
+        <p class="mt-0.5 text-xs text-warn/90">{job.message ?? "Reintentando…"}</p>
       {:else if status === "done" && job.message}
         <p class="copyable mt-0.5 whitespace-pre-wrap text-xs text-warn/90"
           >{job.message}</p

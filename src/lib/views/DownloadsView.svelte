@@ -37,11 +37,12 @@
   const STATUS_ORDER: Record<QueueJob["status"], number> = {
     downloading: 0,
     processing: 1,
-    queued: 2,
-    paused: 3,
-    error: 4,
-    done: 5,
-    cancelled: 6,
+    retrying: 2,
+    queued: 3,
+    paused: 4,
+    error: 5,
+    done: 6,
+    cancelled: 7,
   };
 
   let orderedJobs = $derived.by(() => {
