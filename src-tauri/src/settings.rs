@@ -32,6 +32,56 @@ fn default_concurrency() -> u32 {
     DEFAULT_CONCURRENCY
 }
 
+/// Fragmentos simultáneos por descarga (yt-dlp usa 1 sin la opción).
+const DEFAULT_CONCURRENT_FRAGMENTS: u32 = 4;
+
+fn default_concurrent_fragments() -> u32 {
+    DEFAULT_CONCURRENT_FRAGMENTS
+}
+
+/// Rango que acepta la UI para los fragmentos.
+pub const MIN_FRAGMENTS: u32 = 1;
+pub const MAX_FRAGMENTS: u32 = 16;
+
+/// Valida un límite de velocidad como lo entiende yt-dlp: un número mayor que
+/// cero con sufijo K, M o G (también KiB/MiB/GiB), o sin sufijo (bytes/s).
+pub fn valid_limit_rate(value: &str) -> bool {
+    let value = value.trim();
+    let (numero, sufijo) = match value.find(|c: char| c.is_ascii_alphabetic()) {
+        Some(pos) => value.split_at(pos),
+        None => (value, ""),
+    };
+    let Ok(cantidad) = numero.parse::<f64>() else {
+        return false;
+    };
+    cantidad > 0.0
+        && matches!(
+            sufijo.to_ascii_lowercase().as_str(),
+            "" | "k" | "m" | "g" | "ki" | "mi" | "gi"
+        )
+}
+
+/// Valida una URL de proxy: esquema conocido, algo después de `://` y sin
+/// espacios. yt-dlp acepta http, https, socks4, socks4a, socks5 y socks5h.
+pub fn valid_proxy(value: &str) -> bool {
+    let value = value.trim();
+    let Some((esquema, resto)) = value.split_once("://") else {
+        return false;
+    };
+    matches!(
+        esquema.to_ascii_lowercase().as_str(),
+        "http" | "https" | "socks4" | "socks4a" | "socks5" | "socks5h"
+    ) && !resto.is_empty()
+        && !resto.chars().any(char::is_whitespace)
+}
+
+/// Quita espacios y convierte el vacío en `None` (ajustes opcionales).
+pub fn clean_optional(value: Option<String>) -> Option<String> {
+    value
+        .map(|texto| texto.trim().to_string())
+        .filter(|texto| !texto.is_empty())
+}
+
 fn default_true() -> bool {
     true
 }
@@ -90,6 +140,15 @@ pub struct Settings {
     /// Número de descargas simultáneas (1–8).
     #[serde(default = "default_concurrency")]
     pub concurrency: u32,
+    /// Fragmentos simultáneos por descarga (`--concurrent-fragments`, 1–16).
+    #[serde(default = "default_concurrent_fragments")]
+    pub concurrent_fragments: u32,
+    /// Límite de velocidad (`--limit-rate`, p. ej. "4.2M"). `None` = sin límite.
+    #[serde(default)]
+    pub limit_rate: Option<String>,
+    /// Proxy para las conexiones (`--proxy`). `None` = conexión directa.
+    #[serde(default)]
+    pub proxy: Option<String>,
     /// Busca y aplica actualizaciones de yt-dlp al arrancar.
     #[serde(default = "default_true")]
     pub auto_update_ytdlp: bool,
@@ -133,6 +192,9 @@ impl Default for Settings {
             cookies_browser: None,
             cookies_file: None,
             concurrency: DEFAULT_CONCURRENCY,
+            concurrent_fragments: DEFAULT_CONCURRENT_FRAGMENTS,
+            limit_rate: None,
+            proxy: None,
             auto_update_ytdlp: true,
             auto_download_ffmpeg: true,
             auto_download_js_runtime: true,
@@ -568,5 +630,51 @@ mod tests {
     fn sin_carpetas_base_no_hay_candidatos() {
         let candidates = browser_candidates("windows", &BrowserDirs::default());
         assert!(candidates.is_empty());
+    }
+
+    #[test]
+    fn valida_el_limite_de_velocidad() {
+        for bueno in ["4.2M", "500k", "1G", "1024", "2Mi"] {
+            assert!(valid_limit_rate(bueno), "«{bueno}» debería valer");
+        }
+        for malo in ["", "0", "-5M", "4.2MB", "rápido", "  "] {
+            assert!(!valid_limit_rate(malo), "«{malo}» no debería valer");
+        }
+    }
+
+    #[test]
+    fn valida_el_proxy() {
+        for bueno in [
+            "socks5://127.0.0.1:1080",
+            "socks5h://localhost:9050",
+            "http://proxy.local:8080",
+            "HTTPS://proxy",
+        ] {
+            assert!(valid_proxy(bueno), "«{bueno}» debería valer");
+        }
+        for malo in ["127.0.0.1:1080", "socks5://", "socks5://a b", "ftp://proxy"] {
+            assert!(!valid_proxy(malo), "«{malo}» no debería valer");
+        }
+    }
+
+    #[test]
+    fn limpia_los_opcionales_vacios() {
+        assert_eq!(clean_optional(Some("  ".into())), None);
+        assert_eq!(clean_optional(Some(" 4M ".into())), Some("4M".into()));
+        assert_eq!(clean_optional(None), None);
+    }
+
+    /// Una configuración vieja (sin los campos nuevos) sigue cargando con los
+    /// valores por defecto, sin romper el arranque.
+    #[test]
+    fn los_ajustes_viejos_usan_los_valores_nuevos_por_defecto() {
+        let viejo = r#"{"cookiesMode":"none","cookiesBrowser":null,"cookiesFile":null,
+            "concurrency":2,"autoUpdateYtdlp":true,"autoDownloadFfmpeg":true,
+            "autoDownloadJsRuntime":true,"shareAction":"download","downloadDir":null,
+            "persistQueue":true,"notifyOnFinish":true,"closeToTray":false,"theme":{}}"#;
+        let settings: Settings = serde_json::from_str(viejo).expect("carga la config vieja");
+        assert_eq!(settings.concurrent_fragments, DEFAULT_CONCURRENT_FRAGMENTS);
+        assert_eq!(settings.limit_rate, None);
+        assert_eq!(settings.proxy, None);
     }
 }
