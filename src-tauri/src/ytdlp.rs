@@ -555,6 +555,9 @@ pub fn build_download_args(
         args.push("--embed-thumbnail".into());
     }
 
+    // `--` corta el análisis de opciones: la URL va tal cual, aunque empiece por
+    // guiones (algo que yt-dlp tomaría por una bandera).
+    args.push("--".into());
     args.push(url.to_string());
     args
 }
@@ -729,6 +732,9 @@ fn probe_args(settings: &Settings, url: &str) -> Vec<String> {
     }
 
     args.push("--dump-single-json".into());
+    // Igual que en la descarga: `--` impide que un enlace con guiones se lea
+    // como una opción de yt-dlp.
+    args.push("--".into());
     args.push(url.to_string());
     args
 }
@@ -1636,6 +1642,37 @@ mod tests {
         let options = DownloadOptions::default();
         let args = build_download_args(&no_cookies(), "https://vimeo.com/999", &options);
         assert_eq!(args.last().unwrap(), "https://vimeo.com/999");
+    }
+
+    /// Ninguna URL puede interpretarse como opción de yt-dlp: va después de `--`,
+    /// que corta el análisis de argumentos.
+    #[test]
+    fn la_url_va_despues_del_separador() {
+        let options = DownloadOptions::default();
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+        let separador = args.iter().position(|a| a == "--").expect("falta --");
+        assert_eq!(
+            separador + 1,
+            args.len() - 1,
+            "la URL debe ir justo tras --"
+        );
+
+        let probe = probe_args(&no_cookies(), "https://vimeo.com/1");
+        let separador = probe.iter().position(|a| a == "--").expect("falta --");
+        assert_eq!(
+            separador + 1,
+            probe.len() - 1,
+            "la URL debe ir justo tras --"
+        );
+    }
+
+    /// Un enlace que empieza por guiones se trata como URL, nunca como opción.
+    #[test]
+    fn una_url_con_guiones_no_se_convierte_en_opcion() {
+        let options = DownloadOptions::default();
+        let args = build_download_args(&no_cookies(), "--config-location /tmp/x", &options);
+        assert_eq!(args[args.len() - 1], "--config-location /tmp/x");
+        assert_eq!(args[args.len() - 2], "--");
     }
 
     #[test]
