@@ -41,12 +41,12 @@ de código.
 - T2 — S2 — Firmar `.msi` y `.exe` con `signtool`: el paso y los secretos ya están, falta comprar y cargar el certificado — PENDIENTE
 - T3 — S3 — Añadir `tauri-plugin-single-instance` y enfocar la ventana existente — HECHO
 - T4 — S4 — Escribir la CSP mínima que la app cumple y verificarla con la app abierta — HECHO
-- T5 — S5 — Poner `--` antes de la URL en descarga y sondeo; test que lo fija — PENDIENTE
+- T5 — S5 — Poner `--` antes de la URL en descarga y sondeo; test que lo fija — HECHO
 - T6 — S6 — Añadir `--windows-filenames` y `--trim-filenames`; probar un título largo en Windows — PENDIENTE
-- T7 — S7 — Reintento con espera creciente para errores transitorios y estado «reintentando» en la fila — PENDIENTE
+- T7 — S7 — Reintento con espera creciente para errores transitorios y estado «reintentando» en la fila — HECHO
 - T8 — S8 — Pedir la exclusión de batería en Android, una sola vez y con explicación — PENDIENTE
 - T9 — S9 — `SEND_MULTIPLE` y filtro `VIEW` http/https en el manifest y en `MainActivity` — PENDIENTE
-- T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — PENDIENTE
+- T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — HECHO
 - T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — PENDIENTE
 - T12 — S12 — Tests de `options.ts` y de los formateadores — PENDIENTE
 - T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — PENDIENTE
@@ -83,3 +83,18 @@ de código.
 - **L8** T2 queda a medias a propósito: el paso de `signtool` y la tabla de
   secretos están en `release.yml` y `docs/publicar.md`, pero sin un certificado
   de una CA no hay forma de comprobar SmartScreen. No se marca hecha.
+
+- **L9** T5 implementada: `--` justo antes de la URL en `build_download_args` y
+  en `probe_args`, con dos tests nuevos (uno fija la posición del separador y
+  otro comprueba que un enlace que empieza por guiones no se vuelve una opción).
+- **L10** T7 implementada con un estado `retrying`: fallo de red o 403/429/5xx →
+  2 s → 8 s (`MAX_RETRIES = 2`), reanudando el `.part`; `is_transient_failure` y
+  `retry_delay` son puras y tienen tests, y la fila muestra «Reintentando en
+  2 s (intento 1 de 2)…» con un icono que gira. Un 404 o un vídeo privado no se
+  reintentan; cancelar durante la espera no lo revive y `retry_download` a mano
+  reinicia la cuenta.
+- **L11** T10 implementada: cada entrada del historial tiene `id` (milisegundos
+  de finalización, con `upsert` resolviendo choques), repetir un enlace ya no
+  borra la anterior, y `normalize_ids` asigna id a los historiales guardados
+  antes de este cambio. `remove_history` pasa a borrar por `id`; la UI usa ese id
+  como clave y para el botón de re-descarga.
