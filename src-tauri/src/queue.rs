@@ -289,14 +289,19 @@ fn missing_output(path: &str) -> Option<String> {
 /// En el escritorio no hay nada que hacer: el archivo ya está en una carpeta que
 /// el usuario ve. En Android la descarga vive en `Android/data/<paquete>/files/`,
 /// que está oculta, así que se copia a `MediaStore` y se pasa a usar el URI.
-fn publish_if_android(path: Option<String>) -> Option<String> {
+fn publish_if_android(path: Option<String>, tree: Option<&str>) -> Option<String> {
     let path = path?;
     #[cfg(target_os = "android")]
     {
-        if let Some(uri) = crate::media_store::publish(&path) {
+        let publicado = match tree {
+            Some(uri) => crate::media_store::publish_to_tree(uri, &path),
+            None => crate::media_store::publish(&path),
+        };
+        if let Some(uri) = publicado {
             return Some(uri);
         }
     }
+    let _ = tree;
     Some(path)
 }
 
@@ -826,7 +831,12 @@ impl Queue {
         // real y la descarga sigue siendo válida.
         //
         // Se hace fuera del lock porque copiar un vídeo es lento (y el lock lo
-        // comparten la cola y la interfaz).
+        // comparten la cola y la interfaz). La carpeta SAF, si existe, manda.
+        #[cfg(target_os = "android")]
+        let tree = self.current_settings().await.android_tree_uri;
+        #[cfg(not(target_os = "android"))]
+        let tree: Option<String> = None;
+
         let final_path = if success
             && !matches!(
                 previous,
@@ -842,7 +852,7 @@ impl Queue {
             // sueltos, miniaturas, fragmentos) que si no se acumulan en la carpeta
             // privada. En el escritorio no se toca nada: ahí el usuario ve y
             // gestiona sus archivos.
-            let published = publish_if_android(final_path.clone());
+            let published = publish_if_android(final_path.clone(), tree.as_deref());
             #[cfg(target_os = "android")]
             if let Some(original) = final_path.as_deref() {
                 cleanup_companions(original);

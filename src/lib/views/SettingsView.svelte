@@ -12,6 +12,7 @@
     detectBrowsers,
     engineInfo,
     logFilePath,
+    pickDownloadTree,
     openExternal,
     pickCookiesFile,
     pickDownloadFolder,
@@ -65,6 +66,23 @@
   /** Archivo de registro, para poder enseñarlo (solo escritorio). */
   let logPath = $state<string | null>(null);
   let copying = $state(false);
+
+  async function chooseTree() {
+    try {
+      const uri = await pickDownloadTree();
+      if (!uri) return;
+      settings.value.androidTreeUri = uri;
+      toast.success("Carpeta elegida. Guardá los cambios para usarla.");
+    } catch (e) {
+      toast.error(extractError(e));
+    }
+  }
+
+  /** «primary:Download» → «Download», para enseñar la carpeta elegida. */
+  function treeLabel(uri: string): string {
+    const last = decodeURIComponent(uri.split("/").pop() ?? uri);
+    return last.includes(":") ? (last.split(":").pop() ?? last) : last;
+  }
 
   /** Copia el informe de diagnóstico al portapapeles. */
   async function copyReport() {
@@ -570,6 +588,30 @@
         El vídeo o audio terminado se copia a la galería del teléfono, así que lo
         verás en tu app de Fotos o de Música. Esta carpeta solo decide dónde se
         prepara la descarga mientras llega.
+      </p>
+
+      <div class="mt-3 flex flex-wrap items-center gap-2">
+        <button
+          class="tap rounded-lg border border-line px-3 py-2 text-sm text-ink-strong transition-colors hover:bg-surface"
+          onclick={chooseTree}
+        >
+          Elegir carpeta del sistema…
+        </button>
+        {#if settings.value.androidTreeUri}
+          <span class="text-[11px] text-ink-muted">
+            Se copia a «{treeLabel(settings.value.androidTreeUri)}»
+          </span>
+          <button
+            class="tap rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+            onclick={() => (settings.value.androidTreeUri = null)}
+          >
+            Volver a la galería
+          </button>
+        {/if}
+      </div>
+      <p class="mt-1.5 text-[11px] text-ink-faint">
+        Con una carpeta elegida, el archivo terminado se copia ahí (con permiso
+        persistente); sin ella, a la galería.
       </p>
     {:else}
       <div class="flex flex-wrap gap-2">

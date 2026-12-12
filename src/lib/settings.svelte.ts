@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   proxy: null,
   filenameTemplate: null,
   downloadArchive: false,
+  androidTreeUri: null,
   autoUpdateYtdlp: true,
   autoDownloadFfmpeg: true,
   autoDownloadJsRuntime: true,

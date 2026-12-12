@@ -227,6 +227,19 @@ fn read_text_file(path: String) -> Result<String, String> {
     lote::read_bounded(std::path::Path::new(&path))
 }
 
+/// Abre el selector de carpeta del sistema (SAF) y devuelve el árbol elegido.
+#[tauri::command]
+fn pick_download_tree() -> Option<String> {
+    #[cfg(target_os = "android")]
+    {
+        crate::media_store::pick_tree()
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        None
+    }
+}
+
 /// Informe de diagnóstico listo para copiar: versiones, sistema, ajustes y las
 /// últimas líneas de `stderr` de yt-dlp. No incluye el proxy (puede llevar
 /// credenciales).
@@ -714,6 +727,7 @@ pub fn run() {
             log_file_path,
             diagnostic_report,
             read_text_file,
+            pick_download_tree,
             remove_history,
             clear_history,
             get_settings,
