@@ -140,6 +140,8 @@ export interface Settings {
   proxy: string | null;
   /** Plantilla de nombre (`--output`); null = la de siempre. */
   filenameTemplate: string | null;
+  /** Baja solo lo que no esté en `.downlink-archive` del destino. */
+  downloadArchive: boolean;
   /** Busca y aplica actualizaciones de yt-dlp al arrancar. */
   autoUpdateYtdlp: boolean;
   /** Descarga ffmpeg al arrancar si no hay ninguno disponible. */

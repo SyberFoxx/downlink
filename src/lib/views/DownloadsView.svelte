@@ -5,6 +5,7 @@
     clear,
     download,
     extractUrls,
+    importBatch,
     pause,
     reorder,
     resume,
@@ -17,6 +18,9 @@
   import OptionsPanel from "$lib/components/OptionsPanel.svelte";
   import PlaylistPanel from "$lib/components/PlaylistPanel.svelte";
   import QueueList from "$lib/components/QueueList.svelte";
+  import { pickTextFile } from "$lib/api";
+  import { toast } from "$lib/toast.svelte";
+  import { isAndroid, extractError } from "$lib/utils";
 
   interface Props {
     onGoToSettings: () => void;
@@ -67,6 +71,17 @@
       ? `Descargar ${selectedIndices.size} vídeo${selectedIndices.size === 1 ? "" : "s"}`
       : "Descargar",
   );
+
+  /** Importa un `.txt` con enlaces (una URL por línea o cualquier URL del texto). */
+  async function importTxt() {
+    try {
+      const path = await pickTextFile();
+      if (!path) return;
+      await importBatch(path);
+    } catch (e) {
+      toast.error(extractError(e));
+    }
+  }
 
   function toggleEntry(index: number) {
     const next = new Set(selectedIndices);
@@ -149,21 +164,32 @@
     </button>
   </div>
 
-  <p class="mt-2.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
-    <span class="max-md:hidden">
-      Pega uno o varios enlaces con
-      <kbd
-        class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
-        >Ctrl</kbd
+  <div class="mt-2.5 flex items-center justify-between gap-3 text-[11px] text-ink-faint">
+    <p class="flex items-center gap-1.5">
+      <span class="max-md:hidden">
+        Pega uno o varios enlaces con
+        <kbd
+          class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+          >Ctrl</kbd
+        >
+        <kbd
+          class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
+          >V</kbd
+        >
+        o arrástralos a la ventana
+      </span>
+      <span class="md:hidden">Pega enlaces o compártelos desde otra app</span>
+    </p>
+    {#if !isAndroid()}
+      <button
+        class="tap shrink-0 rounded-md border border-line px-2 py-1 text-[11px] text-ink-soft transition-colors hover:bg-surface hover:text-ink"
+        onclick={importTxt}
+        title="Importar un lote de enlaces desde un archivo .txt"
       >
-      <kbd
-        class="rounded border border-line bg-elevated px-1.5 py-0.5 font-mono text-[10px] text-ink-soft"
-        >V</kbd
-      >
-      o arrástralos a la ventana
-    </span>
-    <span class="md:hidden">Pega enlaces o compártelos desde otra app</span>
-  </p>
+        Importar .txt
+      </button>
+    {/if}
+  </div>
 
   <!-- Enlaces añadiéndose a la cola -->
   {#if adding > 0}

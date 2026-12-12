@@ -34,11 +34,11 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T1 — S1 — Extraer los textos de Rust a códigos y montar el mapa ES/EN con selector — PENDIENTE
 - T2 — S2 — Vigilancia del portapapeles en escritorio con burbuja de confirmación — PENDIENTE
 - T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — PENDIENTE
-- T4 — S4 — `--download-archive` por destino y su archivo de estado — PENDIENTE
+- T4 — S4 — `--download-archive` por destino y su archivo de estado — HECHO
 - T5 — S5 — Plantilla de nombre configurable con vista previa — HECHO
 - T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — HECHO
-- T7 — S7 — Menú nativo y los tres atajos — PENDIENTE
-- T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — PENDIENTE
+- T7 — S7 — Menú nativo y los tres atajos — HECHO
+- T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — HECHO
 - T9 — S9 — Multi-selección, reintentar todos y prioridad en la cola — PENDIENTE
 - T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — PENDIENTE
 - T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — PENDIENTE
@@ -78,3 +78,21 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
   durante 6 s; solo entonces se llama a `clear_history` o `clear_finished`. En
   la cola las terminadas se filtran por id hasta que el backend las quita; si el
   borrado del historial falla, se recuperan las entradas y se avisa.
+
+- **L9** T4 implementada: «Bajar solo lo nuevo» añade
+  `--download-archive <destino>/.downlink-archive` antes del `--` y la URL, así
+  que cada destino lleva su historial. El flag se probó con yt-dlp real sobre un
+  HLS: la segunda ejecución respondió «has already been recorded in the
+  archive». Test unitario de la posición del argumento.
+- **L10** T7 implementada: `Ctrl/Cmd+,` abre Ajustes, `Ctrl/Cmd+F` va al
+  historial y deja el cursor en el buscador (señal de un solo uso en
+  `ui.svelte.ts`), y el menú de la bandeja suma «Buscar en el historial» y
+  «Ajustes». `Ctrl+V` ya funcionaba con el pegado global. No se añade barra de
+  menú a la ventana a propósito: la app no tiene bordes y el diseño no la
+  contempla; el menú nativo es el de la bandeja. Verificado en pantalla con
+  `wtype`: Ctrl+F lleva a Historial y Ctrl+, vuelve a Ajustes.
+- **L11** T8 implementada: el pegado múltiple ya existía (`handleIncoming` →
+  `enqueueUrls`); se añadió «Importar .txt» con el diálogo del sistema y el
+  comando `read_text_file` (tope 1 MB, solo UTF-8). Verificado de punta a punta:
+  un archivo con dos URLs, una repetida y una línea de texto encoló exactamente
+  dos trabajos con el título del sondeo.

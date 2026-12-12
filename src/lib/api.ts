@@ -1,5 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { isAndroid } from "./utils";
@@ -80,8 +81,30 @@ export function onSharedLink(
   return listen<string>("share-intent", (event) => callback(event.payload));
 }
 
+export function readTextFile(path: string): Promise<string> {
+  return invoke<string>("read_text_file", { path });
+}
+
+/** Diálogo para elegir un `.txt` con enlaces. Solo escritorio. */
+export async function pickTextFile(): Promise<string | null> {
+  const selected = await open({
+    multiple: false,
+    filters: [{ name: "Texto", extensions: ["txt"] }],
+  });
+  return typeof selected === "string" ? selected : null;
+}
+
+export function diagnosticReport(): Promise<string> {
+  return invoke<string>("diagnostic_report");
+}
+
 export function logFilePath(): Promise<string | null> {
   return invoke<string | null>("log_file_path");
+}
+
+/** La bandeja pide cambiar de vista («ajustes» o «buscar»). */
+export function onNavigate(callback: (target: string) => void): Promise<() => void> {
+  return listen<string>("navigate", (event) => callback(event.payload));
 }
 
 export function getHistory(): Promise<HistoryEntry[]> {
@@ -262,4 +285,9 @@ export function readWallpaper(path: string): Promise<string> {
 /** Paleta del escritorio generada por pywal/wallust, si existe. */
 export function readSystemPalette(): Promise<SystemPalette | null> {
   return invoke<SystemPalette | null>("read_system_palette");
+}
+
+/** Copia texto al portapapeles del sistema. */
+export function copyText(texto: string): Promise<void> {
+  return writeText(texto);
 }

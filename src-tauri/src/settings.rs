@@ -183,6 +183,9 @@ pub struct Settings {
     /// Plantilla de nombre de archivo (`--output`). `None` = la de siempre.
     #[serde(default)]
     pub filename_template: Option<String>,
+    /// Baja solo lo que no esté en `.downlink-archive` del destino.
+    #[serde(default)]
+    pub download_archive: bool,
     /// Busca y aplica actualizaciones de yt-dlp al arrancar.
     #[serde(default = "default_true")]
     pub auto_update_ytdlp: bool,
@@ -230,6 +233,7 @@ impl Default for Settings {
             limit_rate: None,
             proxy: None,
             filename_template: None,
+            download_archive: false,
             auto_update_ytdlp: true,
             auto_download_ffmpeg: true,
             auto_download_js_runtime: true,
@@ -748,5 +752,6 @@ mod tests {
         assert_eq!(settings.limit_rate, None);
         assert_eq!(settings.proxy, None);
         assert_eq!(settings.filename_template, None);
+        assert!(!settings.download_archive);
     }
 }

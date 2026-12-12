@@ -164,6 +164,8 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 | `get_queue` | — | `Vec<JobView>` |
 | `get_history` | — | `Vec<HistoryEntry>` (más reciente primero) |
 | `remove_history` / `clear_history` | `id` / — | — |
+| `diagnostic_report` | — | `String` (informe para copiar) |
+| `read_text_file` | `path` | `String` (lote de enlaces, tope 1 MB) |
 | `get_settings` / `save_settings` | `settings` | `Settings` |
 | `detect_browsers` | — | `BrowserInfo[]` |
 | `engine_info` | — | `EngineInfo` (yt-dlp, runtime JS, ffmpeg) |
@@ -225,8 +227,18 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 La app escribe a `stdout` y a `downlink.log` en `app_log_dir()`
 (`~/.local/share/<identifier>/logs` en Linux), con rotación `KeepOne` a 5 MB.
 Loguea el arranque y el fin o fallo de cada trabajo; la ruta se muestra en
-Ajustes (`log_file_path`). Es la base del futuro «Copiar informe» (T4 de
-`actualizacion-1.2.md`).
+Ajustes (`log_file_path`). Alimenta el informe de diagnóstico: el comando
+`diagnostic_report` junta versiones, sistema, ajustes y las últimas 200 líneas
+de `stderr` de yt-dlp (`informe.rs`, buffer en memoria) y la UI lo copia con
+`tauri-plugin-clipboard-manager` (`clipboard-manager:allow-write-text`).
+
+### Atajos y menú de bandeja
+
+En escritorio, `Ctrl/Cmd+,` abre Ajustes y `Ctrl/Cmd+F` pide el foco en el
+buscador del historial (señal de un solo uso en `ui.svelte.ts`); `Ctrl+V` lo
+cubre el pegado global. El menú de la bandeja suma «Buscar en el historial» y
+«Ajustes», que muestran la ventana y emiten `navigate` (`onNavigate` en
+`api.ts`).
 
 ### Bandeja, notificaciones y carpeta de descarga
 
@@ -328,6 +340,10 @@ Los ajustes **globales** del motor viven en `Settings` y no en `DownloadOptions`
 `--limit-rate` y `--proxy` se añaden en `build_download_args` (el proxy también
 en `common_args`, porque vale para sondear), y `save_settings` los valida con
 `settings::valid_limit_rate` / `valid_proxy` antes de guardarlos.
+
+«Bajar solo lo nuevo» (`Settings.download_archive`) añade
+`--download-archive <destino>/.downlink-archive` en `spawn_process`, antes del
+separador `--`: cada carpeta de destino lleva su propio historial.
 
 El nombre del archivo sale de `Settings.filename_template` (o de
 `DEFAULT_FILENAME_TEMPLATE`), validado con `settings::valid_filename_template`:

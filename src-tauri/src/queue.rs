@@ -619,6 +619,7 @@ impl Queue {
             let stderr_task = tauri::async_runtime::spawn(async move {
                 let mut lines = BufReader::new(stderr).lines();
                 while let Ok(Some(line)) = lines.next_line().await {
+                    crate::informe::record(&line);
                     let mut text = buf.lock().await;
                     text.push_str(&line);
                     text.push('\n');

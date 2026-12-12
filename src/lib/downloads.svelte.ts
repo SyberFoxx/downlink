@@ -10,6 +10,7 @@ import {
   probeUrl,
   reorderQueue,
   resumeDownload,
+  readTextFile,
   retryDownload,
   startDownload,
   takeSharedText,
@@ -152,6 +153,12 @@ export async function handleIncoming(text: string): Promise<void> {
     return;
   }
   await enqueueUrls(urls);
+}
+
+/** Lee un `.txt` con enlaces y los procesa igual que un pegado múltiple. */
+export async function importBatch(path: string): Promise<void> {
+  const texto = await readTextFile(path);
+  await handleIncoming(texto);
 }
 
 async function enqueueUrls(urls: string[]): Promise<void> {

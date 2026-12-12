@@ -13,6 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   limitRate: null,
   proxy: null,
   filenameTemplate: null,
+  downloadArchive: false,
   autoUpdateYtdlp: true,
   autoDownloadFfmpeg: true,
   autoDownloadJsRuntime: true,

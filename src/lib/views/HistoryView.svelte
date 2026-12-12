@@ -10,6 +10,7 @@
   } from "$lib/api";
   import { summarizeOptions } from "$lib/options";
   import type { HistoryEntry } from "$lib/types";
+  import { ui } from "$lib/ui.svelte";
   import { extractError, formatBytes, formatDate, isAndroid, revealOrOpen } from "$lib/utils";
 
   interface Props {
@@ -24,11 +25,18 @@
   let errorMessage = $state<string | null>(null);
   let busy = $state<number | null>(null);
   let confirmingClear = $state(false);
+  let searchEl = $state<HTMLInputElement | null>(null);
   /** Entradas ocultas mientras corre la ventana de «Deshacer». */
   let undoEntries = $state<HistoryEntry[] | null>(null);
   let undoTimer: ReturnType<typeof setTimeout> | null = null;
 
   onMount(load);
+  // Ctrl+F (o «Buscar» desde la bandeja) deja el cursor en el buscador.
+  onMount(() => {
+    if (ui.consumeSearch()) {
+      setTimeout(() => searchEl?.focus(), 80);
+    }
+  });
 
   async function load() {
     loading = true;
@@ -180,6 +188,7 @@
       </svg>
       <input
         type="text"
+        bind:this={searchEl}
         aria-label="Buscar en el historial"
         bind:value={query}
         placeholder="Buscar por título o enlace…"
