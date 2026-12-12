@@ -21,7 +21,7 @@ descubra e instale sin pelearse con el sistema.
 - T2 — S2 — AUR y Flathub desde el código con sus manifiestos — PENDIENTE
 - T3 — S3 — ZIP portable de Windows en cada release — PENDIENTE
 - T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
-- T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — PENDIENTE
+- T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — HECHO
 - T6 — S6 — Notas de release desde `CHANGELOG.md` — PENDIENTE
 
 ## Log
@@ -36,3 +36,11 @@ descubra e instale sin pelearse con el sistema.
   `AGENTS.md`; S5 la vuelve imposible de olvidar.
 - **L4** Flathub exige construir desde el código con un manifiesto propio; es el
   trabajo más largo de este documento y el de mayor alcance en Linux.
+
+- **L5** T5 implementada con `scripts/bump.sh`: valida semver, escribe
+  `package.json`, `package-lock.json` (raíz y `packages[""]`),
+  `tauri.conf.json` y el `version` de `[package]` en `Cargo.toml`, y después
+  relee los cinco valores: si alguno no coincide, sale con error y los nombra.
+  Probada en un árbol aparte: `1.0.1 → 9.9.9` solo tocó las cinco líneas (el
+  lock no se reformateó), y falla con un JSON roto o un `[package]` sin
+  `version`. `AGENTS.md` ya documenta el script.

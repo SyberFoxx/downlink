@@ -126,12 +126,21 @@ El frontend también soporta `npm run dev` (Vite solo, sin shell nativo — los 
 
 ### Bump de versión
 
-Actualiza estos sitios (no hay script, hazlo a mano):
+```bash
+scripts/bump.sh 1.1.0
+```
+
+Escribe la versión en los cinco sitios y **falla** si alguno se queda atrás
+(verifica leyéndolos de nuevo). El script no toca el `CHANGELOG.md` ni el
+`Cargo.lock`:
 
 1. `package.json` → `"version"`
 2. `package-lock.json` → `"version"` en la raíz y en `packages[""]`
 3. `src-tauri/tauri.conf.json` → `"version"`
-4. `src-tauri/Cargo.toml` → `version = "x.y.z"` (`Cargo.lock` se actualiza solo con `cargo check`)
+4. `src-tauri/Cargo.toml` → `version = "x.y.z"` en `[package]`
+
+Después, añade la entrada en `CHANGELOG.md` y ejecuta `cargo check` (actualiza
+`Cargo.lock`).
 
 La versión de la interfaz **no** se escribe a mano: el pie de la barra lateral la pide al backend
 (`app_version`), así que `Cargo.toml` es la única fuente.
@@ -299,7 +308,9 @@ significa: campo en `DownloadOptions` (Rust + `types.ts`), su uso en
 
 ### Motor (yt-dlp y ffmpeg)
 
-`engine.rs` resuelve la ruta de cada binario y su **origen**, en este orden:
+`engine.rs` resuelve la ruta de cada binario y su **origen**, en este orden.
+Ese mismo orden manda al **lanzar** el motor (`ytdlp_command` usa
+`DOWNLINK_YTDLP` antes que la copia gestionada), no solo al informar en Ajustes:
 
 1. Variable de entorno (`DOWNLINK_YTDLP` / `DOWNLINK_FFMPEG`).
 2. Copia **gestionada** por la app en `<app_data>/bin` (base para descargar/auto-actualizar).
