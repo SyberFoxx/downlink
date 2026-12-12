@@ -14,7 +14,9 @@
     startQueueListener,
     startShareListener,
   } from "$lib/downloads.svelte";
+  import { onNavigate } from "$lib/api";
   import type { AppView } from "$lib/types";
+  import { ui } from "$lib/ui.svelte";
   import AppearanceView from "$lib/views/AppearanceView.svelte";
   import DownloadsView from "$lib/views/DownloadsView.svelte";
   import HistoryView from "$lib/views/HistoryView.svelte";
@@ -107,8 +109,31 @@
     const unlistenEngine = startEngineListener();
     // Y con los enlaces que comparten otras apps (solo Android).
     const unlistenShare = startShareListener(onShared);
+    const unlistenNavigate = onNavigate((target) => {
+      if (target === "buscar") {
+        ui.requestSearch();
+        view = "historial";
+      } else if (target === "ajustes") {
+        view = "ajustes";
+      }
+    });
     // Aviso de versión nueva: silencioso, sin red no molesta a nadie.
     void checkForAppUpdate(true);
+
+    // Atajos de escritorio: Ctrl/Cmd+, abre Ajustes y Ctrl/Cmd+F busca en el
+    // historial (Ctrl+V ya lo cubre el pegado global).
+    const onKeydown = (event: KeyboardEvent) => {
+      const meta = event.ctrlKey || event.metaKey;
+      if (!meta || event.altKey || event.shiftKey) return;
+      if (event.key === ",") {
+        event.preventDefault();
+        view = "ajustes";
+      } else if (event.key.toLowerCase() === "f") {
+        event.preventDefault();
+        ui.requestSearch();
+        view = "historial";
+      }
+    };
 
     const onPaste = (e: ClipboardEvent) => {
       const target = e.target;
@@ -124,6 +149,7 @@
       if (text && /^https?:\/\//i.test(text)) void onIncoming(text);
     };
 
+    window.addEventListener("keydown", onKeydown);
     window.addEventListener("paste", onPaste);
     window.addEventListener("dragenter", onDragEnter);
     window.addEventListener("dragleave", onDragLeave);
@@ -134,6 +160,8 @@
       unlistenQueue.then((un) => un());
       unlistenEngine.then((un) => un());
       unlistenShare.then((un) => un());
+      unlistenNavigate.then((un) => un());
+      window.removeEventListener("keydown", onKeydown);
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("dragenter", onDragEnter);
       window.removeEventListener("dragleave", onDragLeave);

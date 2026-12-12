@@ -6,7 +6,9 @@
     checkFfmpegUpdate,
     checkJsRuntimeUpdate,
     checkYtdlpUpdate,
+    copyText,
     defaultDownloadDir,
+    diagnosticReport,
     detectBrowsers,
     engineInfo,
     logFilePath,
@@ -62,6 +64,21 @@
   let version = $state("");
   /** Archivo de registro, para poder enseñarlo (solo escritorio). */
   let logPath = $state<string | null>(null);
+  let copying = $state(false);
+
+  /** Copia el informe de diagnóstico al portapapeles. */
+  async function copyReport() {
+    copying = true;
+    try {
+      const reporte = await diagnosticReport();
+      await copyText(reporte);
+      toast.success("Informe copiado al portapapeles.");
+    } catch (e) {
+      toast.error(`No se pudo copiar el informe. ${extractError(e)}`);
+    } finally {
+      copying = false;
+    }
+  }
 
   /**
    * Nombre corto y legible de una carpeta propia de la app. La ruta completa es
@@ -690,6 +707,22 @@
         </span>
       </label>
     </div>
+  </section>
+
+  <!-- Diagnóstico -->
+  <section class="mb-8">
+    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Diagnóstico</h2>
+    <p class="mb-3 text-xs text-ink-muted">
+      Copia versiones, sistema, ajustes y las últimas 200 líneas de yt-dlp para
+      pegarlas al pedir ayuda. No incluye el proxy ni tus cookies.
+    </p>
+    <button
+      class="tap rounded-lg border border-line px-3 py-2 text-sm text-ink-strong transition-colors hover:bg-surface disabled:opacity-50"
+      onclick={copyReport}
+      disabled={copying}
+    >
+      {copying ? "Copiando…" : "Copiar informe"}
+    </button>
   </section>
 
   <!-- Prueba -->
