@@ -359,9 +359,11 @@ pub fn effective_container(options: &DownloadOptions) -> Option<&str> {
 fn video_format(height: Option<u32>, container: Option<&str>) -> String {
     let limit = height.map(|h| format!("[height<={h}]")).unwrap_or_default();
     if container == Some("webm") {
-        format!("bv*[ext=webm]{limit}+ba[ext=webm]/bv*{limit}+ba/b{limit}")
+        // El `/b` final cubre los enlaces directos que no declaran resolución:
+        // `[height<=N]` los descarta y antes la descarga fallaba.
+        format!("bv*[ext=webm]{limit}+ba[ext=webm]/bv*{limit}+ba/b{limit}/b")
     } else {
-        format!("bv*{limit}+ba/b{limit}")
+        format!("bv*{limit}+ba/b{limit}/b")
     }
 }
 
@@ -1814,6 +1816,16 @@ mod tests {
             args.windows(2)
                 .any(|w| w == ["--output", "%(upload_date)s - %(title)s.%(ext)s"])
         );
+    }
+
+    #[test]
+    fn un_enlace_sin_resolucion_conocida_tiene_reserva() {
+        // Un MP4 directo con height "unknown" queda fuera de `[height<=1080]`;
+        // el `/b` final evita que la descarga falle.
+        let seleccion = video_format(Some(1080), Some("mp4"));
+        assert!(seleccion.ends_with("/b"), "falta la reserva: {seleccion}");
+        let webm = video_format(Some(1080), Some("webm"));
+        assert!(webm.ends_with("/b"), "falta la reserva: {webm}");
     }
 
     #[test]

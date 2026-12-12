@@ -150,6 +150,7 @@ class MainActivity : TauriActivity() {
       // Varios enlaces: llegan como lista en `EXTRA_TEXT` o por `ClipData`.
       Intent.ACTION_SEND_MULTIPLE ->
         intent.getStringArrayListExtra(Intent.EXTRA_TEXT)?.joinToString("\n")
+          ?: intent.getStringArrayExtra(Intent.EXTRA_TEXT)?.joinToString("\n")
           ?: intent.getStringExtra(Intent.EXTRA_TEXT)
           ?: intent.clipData?.let { clip ->
             (0 until clip.itemCount)
