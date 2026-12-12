@@ -805,6 +805,16 @@ impl Queue {
             None => false,
         };
         drop(child);
+        if !matches!(
+            previous,
+            Some(JobStatus::Paused) | Some(JobStatus::Cancelled)
+        ) {
+            if success {
+                log::info!("Trabajo {id}: descarga completada");
+            } else {
+                log::warn!("Trabajo {id}: la descarga falló");
+            }
+        }
 
         // 1.5) En Android, pasa el archivo a la galería y quédate con su URI.
         //

@@ -75,6 +75,37 @@ pub fn valid_proxy(value: &str) -> bool {
         && !resto.chars().any(char::is_whitespace)
 }
 
+/// Plantilla de nombre por defecto, igual que `ytdlp.rs`.
+pub const DEFAULT_FILENAME_TEMPLATE: &str = "%(title)s [%(id)s].%(ext)s";
+
+/// Valida la plantilla de nombre: no puede crear carpetas ni perder la
+/// extensión, porque yt-dlp la usa tal cual como ruta de salida.
+pub fn valid_filename_template(value: &str) -> Result<(), &'static str> {
+    let value = value.trim();
+    if value.is_empty() {
+        return Err("La plantilla no puede estar vacía.");
+    }
+    if value.chars().count() > 120 {
+        return Err("La plantilla es demasiado larga (máximo 120 caracteres).");
+    }
+    if value.contains('/') || value.contains('\\') {
+        return Err("La plantilla no puede contener «/» ni «\\».");
+    }
+    if !value.contains("%(ext)s") {
+        return Err("La plantilla tiene que incluir %(ext)s.");
+    }
+    Ok(())
+}
+
+/// Plantilla efectiva: la del usuario o la de siempre.
+pub fn filename_template(settings: &Settings) -> &str {
+    settings
+        .filename_template
+        .as_deref()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or(DEFAULT_FILENAME_TEMPLATE)
+}
+
 /// Quita espacios y convierte el vacío en `None` (ajustes opcionales).
 pub fn clean_optional(value: Option<String>) -> Option<String> {
     value
@@ -149,6 +180,9 @@ pub struct Settings {
     /// Proxy para las conexiones (`--proxy`). `None` = conexión directa.
     #[serde(default)]
     pub proxy: Option<String>,
+    /// Plantilla de nombre de archivo (`--output`). `None` = la de siempre.
+    #[serde(default)]
+    pub filename_template: Option<String>,
     /// Busca y aplica actualizaciones de yt-dlp al arrancar.
     #[serde(default = "default_true")]
     pub auto_update_ytdlp: bool,
@@ -195,6 +229,7 @@ impl Default for Settings {
             concurrent_fragments: DEFAULT_CONCURRENT_FRAGMENTS,
             limit_rate: None,
             proxy: None,
+            filename_template: None,
             auto_update_ytdlp: true,
             auto_download_ffmpeg: true,
             auto_download_js_runtime: true,
@@ -658,6 +693,42 @@ mod tests {
     }
 
     #[test]
+    fn valida_la_plantilla_de_nombre() {
+        for bueno in [
+            "%(title)s [%(id)s].%(ext)s",
+            "%(upload_date)s - %(title)s.%(ext)s",
+            "%(title).80s.%(ext)s",
+        ] {
+            assert!(
+                valid_filename_template(bueno).is_ok(),
+                "«{bueno}» debería valer"
+            );
+        }
+        assert!(valid_filename_template("").is_err());
+        assert!(valid_filename_template("sin extension").is_err());
+        assert!(valid_filename_template("../fuera/%(ext)s").is_err());
+        assert!(valid_filename_template(&"x".repeat(121)).is_err());
+    }
+
+    #[test]
+    fn la_plantilla_por_defecto_es_la_de_siempre() {
+        let settings = Settings::default();
+        assert_eq!(filename_template(&settings), DEFAULT_FILENAME_TEMPLATE);
+
+        let con_blanco = Settings {
+            filename_template: Some("   ".to_string()),
+            ..Settings::default()
+        };
+        assert_eq!(filename_template(&con_blanco), DEFAULT_FILENAME_TEMPLATE);
+
+        let propia = Settings {
+            filename_template: Some("%(title)s.%(ext)s".to_string()),
+            ..Settings::default()
+        };
+        assert_eq!(filename_template(&propia), "%(title)s.%(ext)s");
+    }
+
+    #[test]
     fn limpia_los_opcionales_vacios() {
         assert_eq!(clean_optional(Some("  ".into())), None);
         assert_eq!(clean_optional(Some(" 4M ".into())), Some("4M".into()));
@@ -676,5 +747,6 @@ mod tests {
         assert_eq!(settings.concurrent_fragments, DEFAULT_CONCURRENT_FRAGMENTS);
         assert_eq!(settings.limit_rate, None);
         assert_eq!(settings.proxy, None);
+        assert_eq!(settings.filename_template, None);
     }
 }

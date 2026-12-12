@@ -452,7 +452,7 @@ pub fn build_download_args(
         "--print".into(),
         FILE_TEMPLATE.into(),
         "--output".into(),
-        "%(title)s [%(id)s].%(ext)s".into(),
+        crate::settings::filename_template(settings).to_string(),
     ]);
 
     // Fragmentos simultáneos: acelera HLS/DASH sin cambiar el archivo final.
@@ -1773,6 +1773,31 @@ mod tests {
             probe_args(&settings, "https://vimeo.com/1")
                 .windows(2)
                 .any(|w| w == ["--proxy", "socks5://127.0.0.1:1080"])
+        );
+    }
+
+    #[test]
+    fn la_plantilla_de_nombre_llega_a_yt_dlp() {
+        let settings = no_cookies();
+        let args = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--output", crate::settings::DEFAULT_FILENAME_TEMPLATE])
+        );
+
+        let propia = no_cookies();
+        let propia = crate::settings::Settings {
+            filename_template: Some("%(upload_date)s - %(title)s.%(ext)s".into()),
+            ..propia
+        };
+        let args = build_download_args(&propia, "https://vimeo.com/1", &DownloadOptions::default());
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--output", "%(upload_date)s - %(title)s.%(ext)s"])
         );
     }
 

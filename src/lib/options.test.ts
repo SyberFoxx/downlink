@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import {
   AUDIO_FORMATS,
+  DEFAULT_FILENAME_TEMPLATE,
   DEFAULT_HEIGHTS,
   MAX_MP4_HEIGHT,
   availableHeightsFor,
@@ -15,6 +16,7 @@ import {
   formatTimecode,
   modeLabel,
   parseTimecode,
+  previewTemplate,
   qualityApplies,
   summarizeOptions,
   videoPreset,
@@ -264,5 +266,26 @@ describe("modeLabel", () => {
   it("traduce el modo", () => {
     expect(modeLabel("audio")).toBe("Audio");
     expect(modeLabel("video")).toBe("Video");
+  });
+});
+
+describe("previewTemplate", () => {
+  it("sustituye los campos conocidos por ejemplos", () => {
+    expect(previewTemplate(DEFAULT_FILENAME_TEMPLATE)).toBe(
+      "Mi vídeo [dQw4w9WgXcQ].mp4",
+    );
+    expect(previewTemplate("%(upload_date)s - %(title)s.%(ext)s")).toBe(
+      "20260115 - Mi vídeo.mp4",
+    );
+  });
+
+  it("entiende el truncado de yt-dlp", () => {
+    expect(previewTemplate("%(title).80s.%(ext)s")).toBe("Mi vídeo.mp4");
+  });
+
+  it("deja intactos los campos que no conoce", () => {
+    expect(previewTemplate("%(title)s %(raro)s.%(ext)s")).toBe(
+      "Mi vídeo %(raro)s.mp4",
+    );
   });
 });

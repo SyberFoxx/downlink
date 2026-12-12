@@ -80,6 +80,10 @@ export function onSharedLink(
   return listen<string>("share-intent", (event) => callback(event.payload));
 }
 
+export function logFilePath(): Promise<string | null> {
+  return invoke<string | null>("log_file_path");
+}
+
 export function getHistory(): Promise<HistoryEntry[]> {
   return invoke<HistoryEntry[]>("get_history");
 }

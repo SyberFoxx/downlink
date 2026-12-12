@@ -138,6 +138,8 @@ export interface Settings {
   limitRate: string | null;
   /** Proxy (`--proxy`, p. ej. "socks5://127.0.0.1:1080"); null = directo. */
   proxy: string | null;
+  /** Plantilla de nombre (`--output`); null = la de siempre. */
+  filenameTemplate: string | null;
   /** Busca y aplica actualizaciones de yt-dlp al arrancar. */
   autoUpdateYtdlp: boolean;
   /** Descarga ffmpeg al arrancar si no hay ninguno disponible. */
