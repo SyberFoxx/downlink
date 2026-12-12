@@ -8,9 +8,12 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **La cola reintenta sola los fallos pasajeros**: cuando un fallo es de red (cortes, tiempos agotados) o una respuesta 403/429/5xx, el trabajo vuelve a intentarse a los 2 s y a los 8 s reanudando el `.part`, y la fila dice cuánto falta para el siguiente intento. Un 404 o un vídeo privado siguen fallando de inmediato, sin esperas inútiles
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
 
 ### Fixed
+- **Un enlace con guiones ya no se lee como opción de yt-dlp**: la URL de descarga y la del sondeo van después de `--`, así que una cadena con pinta de bandera se trata como enlace y no puede tocar la configuración del motor
+- **Repetir una descarga ya no borra la anterior del historial**: cada entrada tiene su propio id y su fecha, así que volver a bajar el mismo enlace deja las dos versiones en vez de reemplazar la vieja
 - **Las notificaciones de Android 13+ ya llegan**: se declara `POST_NOTIFICATIONS` y se pide en runtime al arrancar. Antes el sistema descartaba el aviso de «Descarga completada» y el de fallo, aunque el servicio en primer plano siguiera vivo
 - **Abrir la app dos veces ya no crea dos colas**: el plugin de instancia única enfoca la ventana que ya existe. Antes dos ventanas escribían el mismo `queue.json` y la última en guardar pisaba el trabajo de la otra
 - **La ventana tiene Content Security Policy**: `default-src 'self'`, imágenes solo por `https:` y el IPC acotado a `ipc:`/`http://ipc.localhost`. Antes `csp` era `null`, así que cualquier inyección alcanzaba los comandos que lanzan binarios

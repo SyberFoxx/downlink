@@ -14,7 +14,11 @@ const MAX_ENTRIES: usize = 500;
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoryEntry {
-    /// URL original: identifica la entrada (una descarga por enlace).
+    /// Identificador estable de la entrada. Repetir el mismo enlace crea otra
+    /// entrada, así que la URL ya no sirve para identificarla.
+    #[serde(default)]
+    pub id: u64,
+    /// URL original de la descarga.
     pub url: String,
     pub title: String,
     pub thumbnail: Option<String>,
@@ -38,14 +42,19 @@ impl HistoryEntry {
             .as_deref()
             .and_then(|path| std::fs::metadata(path).ok())
             .map(|meta| meta.len());
+        let finished_at = now_millis();
         Self {
+            // El instante de finalización basta como id: dos descargas no
+            // terminan en el mismo milisegundo, y `upsert` resuelve el choque
+            // si alguna vez pasara.
+            id: finished_at,
             url,
             title,
             thumbnail,
             file_path,
             options,
             size_bytes,
-            finished_at: now_millis(),
+            finished_at,
         }
     }
 }
@@ -57,12 +66,35 @@ fn now_millis() -> u64 {
         .unwrap_or(0)
 }
 
-/// Inserta una entrada al frente, reemplazando la previa del mismo enlace y
-/// recortando la lista. Función pura para poder probarla.
-fn upsert(entries: &mut Vec<HistoryEntry>, entry: HistoryEntry) {
-    entries.retain(|existing| existing.url != entry.url);
+/// Inserta una entrada al frente y recorta la lista. No toca las anteriores:
+/// volver a bajar el mismo enlace deja las dos descargas en el historial, cada
+/// una con su fecha y su archivo. Función pura para poder probarla.
+fn upsert(entries: &mut Vec<HistoryEntry>, mut entry: HistoryEntry) {
+    if entry.id == 0 || entries.iter().any(|existing| existing.id == entry.id) {
+        entry.id = entries
+            .iter()
+            .map(|existing| existing.id)
+            .max()
+            .unwrap_or(0)
+            .saturating_add(1)
+            .max(1);
+    }
     entries.insert(0, entry);
     entries.truncate(MAX_ENTRIES);
+}
+
+/// Asigna un id a las entradas que no lo tienen (historial de versiones previas,
+/// guardado antes de que existiera el campo) y resuelve ids repetidos.
+fn normalize_ids(entries: &mut [HistoryEntry]) {
+    let mut next = entries.iter().map(|entry| entry.id).max().unwrap_or(0);
+    let mut seen = std::collections::HashSet::new();
+    for entry in entries.iter_mut() {
+        if entry.id == 0 || !seen.insert(entry.id) {
+            next = next.saturating_add(1);
+            entry.id = next;
+            seen.insert(entry.id);
+        }
+    }
 }
 
 pub struct HistoryState(pub Mutex<Vec<HistoryEntry>>);
@@ -82,7 +114,9 @@ pub fn load(app: &AppHandle) -> Vec<HistoryEntry> {
     let Ok(raw) = std::fs::read_to_string(path) else {
         return Vec::new();
     };
-    serde_json::from_str(&raw).unwrap_or_default()
+    let mut entries: Vec<HistoryEntry> = serde_json::from_str(&raw).unwrap_or_default();
+    normalize_ids(&mut entries);
+    entries
 }
 
 pub fn save(app: &AppHandle, entries: &[HistoryEntry]) -> Result<(), String> {
@@ -108,9 +142,9 @@ impl HistoryState {
         self.0.lock().await.clone()
     }
 
-    pub async fn remove(&self, app: &AppHandle, url: &str) {
+    pub async fn remove(&self, app: &AppHandle, id: u64) {
         let mut entries = self.0.lock().await;
-        entries.retain(|entry| entry.url != url);
+        entries.retain(|entry| entry.id != id);
         let _ = save(app, &entries);
     }
 
@@ -127,6 +161,7 @@ mod tests {
 
     fn entry(url: &str) -> HistoryEntry {
         HistoryEntry {
+            id: 0,
             url: url.to_string(),
             title: url.to_string(),
             thumbnail: None,
@@ -145,12 +180,30 @@ mod tests {
         assert_eq!(entries[1].url, "a");
     }
 
+    /// Repetir un enlace no borra la descarga anterior: conviven las dos.
     #[test]
-    fn deduplica_por_enlace() {
+    fn conserva_la_entrada_anterior() {
+        // Como al cargar: las entradas viejas ya tienen su id.
         let mut entries = vec![entry("a"), entry("b")];
+        normalize_ids(&mut entries);
         upsert(&mut entries, entry("a"));
-        assert_eq!(entries.len(), 2);
+        assert_eq!(entries.len(), 3);
         assert_eq!(entries[0].url, "a");
+        assert_eq!(entries[1].url, "a");
+        assert_ne!(entries[0].id, entries[1].id);
+        assert!(entries.iter().all(|entry| entry.id != 0));
+    }
+
+    /// Un historial guardado antes de que existiera `id` recibe ids únicos al
+    /// cargarlo, sin perder ni reordenar nada.
+    #[test]
+    fn normaliza_el_historial_sin_ids() {
+        let mut entries = vec![entry("a"), entry("b")];
+        normalize_ids(&mut entries);
+        assert_eq!(entries[0].url, "a");
+        assert_eq!(entries[1].url, "b");
+        assert_ne!(entries[0].id, entries[1].id);
+        assert!(entries.iter().all(|entry| entry.id != 0));
     }
 
     #[test]

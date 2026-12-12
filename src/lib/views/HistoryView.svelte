@@ -22,7 +22,7 @@
   let query = $state("");
   let loading = $state(true);
   let errorMessage = $state<string | null>(null);
-  let busy = $state<string | null>(null);
+  let busy = $state<number | null>(null);
   let confirmingClear = $state(false);
 
   onMount(load);
@@ -58,7 +58,7 @@
   }
 
   async function redownload(entry: HistoryEntry) {
-    busy = entry.url;
+    busy = entry.id;
     errorMessage = null;
     try {
       await startDownload(
@@ -77,8 +77,8 @@
 
   async function remove(entry: HistoryEntry) {
     try {
-      await removeHistory(entry.url);
-      entries = entries.filter((item) => item.url !== entry.url);
+      await removeHistory(entry.id);
+      entries = entries.filter((item) => item.id !== entry.id);
     } catch (e) {
       errorMessage = extractError(e);
     }
@@ -221,7 +221,7 @@
       {filtered.length} de {entries.length} descargas
     </p>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-      {#each filtered as entry (entry.url)}
+      {#each filtered as entry (entry.id)}
         <article
           class="group flex flex-col overflow-hidden rounded-2xl border border-line bg-surface/25 transition-colors hover:border-line-strong"
         >
@@ -261,10 +261,10 @@
             <div class="mt-auto flex items-center gap-1.5 pt-3">
               <button
                 class="tap flex-1 rounded-md bg-accent px-2.5 py-1.5 text-xs font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
-                disabled={busy === entry.url}
+                disabled={busy === entry.id}
                 onclick={() => redownload(entry)}
               >
-                {busy === entry.url ? "Añadiendo…" : "Re-descargar"}
+                {busy === entry.id ? "Añadiendo…" : "Re-descargar"}
               </button>
               <button
                 class="tap tap-center rounded-md border border-line p-1.5 text-ink-soft transition-colors hover:border-line-strong hover:text-ink disabled:opacity-40"

@@ -154,7 +154,7 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 | `clear_finished` | — | — (quita los terminados) |
 | `get_queue` | — | `Vec<JobView>` |
 | `get_history` | — | `Vec<HistoryEntry>` (más reciente primero) |
-| `remove_history` / `clear_history` | `url` / — | — |
+| `remove_history` / `clear_history` | `id` / — | — |
 | `get_settings` / `save_settings` | `settings` | `Settings` |
 | `detect_browsers` | — | `BrowserInfo[]` |
 | `engine_info` | — | `EngineInfo` (yt-dlp, runtime JS, ffmpeg) |
@@ -170,7 +170,8 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 ### La cola (`queue.rs`)
 
 `Queue` es el estado gestionado por Tauri. Cada trabajo recorre
-`queued → downloading → processing → done | error`, más `paused` y `cancelled`.
+`queued → downloading → processing → done | error`, más `paused`, `retrying`
+(fallo pasajero esperando el siguiente intento) y `cancelled`.
 
 - **Concurrencia** (`Settings.concurrency`, 1–8, por defecto 2): `pump()` arranca
   pendientes hasta llenar los huecos y vuelve a llamar al terminar cada trabajo.
@@ -181,6 +182,11 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 - **Reintentar** (`retry_download`): reencola un trabajo `error` o `cancelled`
   conservando sus opciones. Si su proceso aún está vivo (pausa/cancelación
   reciente) no hace nada, para no pisar el `finish` en curso.
+- **Reintento automático** (`retry_delay` + `is_transient_failure`): si el fallo
+  es de red o un 403/429/5xx, el trabajo pasa a `retrying` y se reprograma a los
+  2 s y a los 8 s (`MAX_RETRIES = 2`), reanudando el `.part`. Un 404 o un vídeo
+  privado no se reintentan. `cancel_download` durante la espera lo cancela, y un
+  `retry_download` a mano reinicia la cuenta.
 - **Quitar**: `cancel_download` marca `cancelled` los trabajos vivos y **quita de
   la lista** los que ya terminaron (`done`/`error`/`cancelled` sin proceso activo).
 - **Persistencia** (`Settings.persist_queue`, activa por defecto): `queue_store.rs`
@@ -280,8 +286,10 @@ Dos salvaguardas en `playlist_entries` / `probe_args`:
 
 ### Historial (`history.rs`)
 
-`history.json` en `app_config_dir()`, deduplicado por enlace y ordenado por fecha
-(más reciente primero). La miniatura se guarda como URL, no como bytes.
+`history.json` en `app_config_dir()`, ordenado por fecha (más reciente primero)
+y con un `id` propio por entrada: repetir un enlace añade otra entrada en vez de
+reemplazar la anterior. Al cargar, `normalize_ids` asigna id a las entradas de
+versiones viejas. La miniatura se guarda como URL, no como bytes.
 
 ### Esquema de argumentos
 

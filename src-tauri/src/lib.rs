@@ -218,10 +218,10 @@ async fn get_history(app: tauri::AppHandle) -> Result<Vec<history::HistoryEntry>
     Ok(app.state::<HistoryState>().list().await)
 }
 
-/// Quita una descarga del historial (por su URL).
+/// Quita una descarga del historial (por su id; repetir un enlace deja varias).
 #[tauri::command]
-async fn remove_history(app: tauri::AppHandle, url: String) -> Result<(), String> {
-    app.state::<HistoryState>().remove(&app, &url).await;
+async fn remove_history(app: tauri::AppHandle, id: u64) -> Result<(), String> {
+    app.state::<HistoryState>().remove(&app, id).await;
     Ok(())
 }
 
