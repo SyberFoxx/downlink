@@ -263,6 +263,7 @@ class MainActivity : TauriActivity() {
       val name = java.io.File(path).name
       val destino = android.provider.DocumentsContract
         .createDocument(contentResolver, parent, mimeType, name)
+        ?: return null
       java.io.File(path).inputStream().use { input ->
         val salida = contentResolver.openOutputStream(destino) ?: return null
         salida.use { output -> input.copyTo(output) }
