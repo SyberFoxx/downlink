@@ -1823,11 +1823,14 @@ mod tests {
             "https://vimeo.com/1",
             &DownloadOptions::default(),
         );
-        add_archive_arg(&mut args, Path::new("/tmp/descargas"));
+        let carpeta = Path::new("/tmp/descargas");
+        add_archive_arg(&mut args, carpeta);
 
+        // La ruta se compara tal como la genera la plataforma (Windows usa «\\»).
+        let esperado = carpeta.join(ARCHIVE_FILE).display().to_string();
         assert!(
             args.windows(2)
-                .any(|w| w == ["--download-archive", "/tmp/descargas/.downlink-archive"])
+                .any(|w| w[0] == "--download-archive" && w[1] == esperado)
         );
         // La URL y su separador siguen al final.
         assert_eq!(args[args.len() - 2], "--");
