@@ -259,5 +259,14 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --clobber
           else
-            gh release create "$tag" "${assets[@]}" --generate-notes --title "Downlink $tag"
+            # Las notas salen del CHANGELOG.md para no escribirlas dos veces.
+            # Si la versión no tiene sección, se usan las notas de GitHub.
+            notas=(--generate-notes)
+            version="${tag#v}"
+            if scripts/release-notes.sh "$version" > /tmp/notas.md 2>/dev/null; then
+              notas=(--notes-file /tmp/notas.md)
+            else
+              echo "::warning::CHANGELOG.md no tiene sección para $version; notas automáticas."
+            fi
+            gh release create "$tag" "${assets[@]}" "${notas[@]}" --title "Downlink $tag"
           fi
