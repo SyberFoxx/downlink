@@ -1,10 +1,15 @@
 package com.ramses.downlink
 
 import android.Manifest
+import android.app.AlertDialog
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.ActivityCompat
@@ -40,6 +45,8 @@ class MainActivity : TauriActivity() {
     requestNotificationPermission()
     deliverNativeLibraryDir()
     deliverSharedText(intent)
+    // Después del permiso de notificaciones, para no pisar su diálogo.
+    window.decorView.postDelayed({ maybeAskBatteryExemption() }, 2500)
   }
 
   /**
@@ -63,6 +70,44 @@ class MainActivity : TauriActivity() {
       arrayOf(Manifest.permission.POST_NOTIFICATIONS),
       NOTIFICATION_PERMISSION_REQUEST,
     )
+  }
+
+  /**
+   * Pide una sola vez excluir Downlink de la optimización de batería.
+   *
+   * Sin esto, Doze puede congelar el proceso en mitad de una descarga larga con
+   * la pantalla apagada. Se guarda que ya se preguntó para no insistir en cada
+   * arranque; si el usuario dice que no, se respeta.
+   */
+  private fun maybeAskBatteryExemption() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+    val power = getSystemService(PowerManager::class.java) ?: return
+    if (power.isIgnoringBatteryOptimizations(packageName)) return
+
+    val prefs = getSharedPreferences("downlink", Context.MODE_PRIVATE)
+    if (prefs.getBoolean("battery_exemption_asked", false)) return
+    prefs.edit().putBoolean("battery_exemption_asked", true).apply()
+
+    AlertDialog.Builder(this)
+      .setTitle("Descargas largas")
+      .setMessage(
+        "Android puede cortar las descargas en segundo plano para ahorrar batería. " +
+          "Si excluís Downlink de la optimización, una descarga sigue aunque apagues la pantalla.",
+      )
+      .setPositiveButton("Permitir") { _, _ ->
+        try {
+          startActivity(
+            Intent(
+              Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+              Uri.parse("package:$packageName"),
+            ),
+          )
+        } catch (_: Exception) {
+          // Si el sistema no ofrece el diálogo, se sigue sin la exclusión.
+        }
+      }
+      .setNegativeButton("Ahora no", null)
+      .show()
   }
 
   private companion object {
@@ -98,12 +143,24 @@ class MainActivity : TauriActivity() {
    * el caso de que Downlink ya estuviera abierto.
    */
   private fun deliverSharedText(intent: Intent?) {
-    if (intent?.action != Intent.ACTION_SEND) return
-    // Casi todas las apps lo mandan en `EXTRA_TEXT`; unas pocas, por `ClipData`.
-    val text = intent.getStringExtra(Intent.EXTRA_TEXT)
-      ?: intent.clipData?.getItemAt(0)?.coerceToText(this)?.toString()
-      ?: return
-    if (text.isBlank()) return
+    val text = when (intent?.action) {
+      Intent.ACTION_SEND ->
+        intent.getStringExtra(Intent.EXTRA_TEXT)
+          ?: intent.clipData?.getItemAt(0)?.coerceToText(this)?.toString()
+      // Varios enlaces: llegan como lista en `EXTRA_TEXT` o por `ClipData`.
+      Intent.ACTION_SEND_MULTIPLE ->
+        intent.getStringArrayListExtra(Intent.EXTRA_TEXT)?.joinToString("\n")
+          ?: intent.getStringExtra(Intent.EXTRA_TEXT)
+          ?: intent.clipData?.let { clip ->
+            (0 until clip.itemCount)
+              .mapNotNull { clip.getItemAt(it).coerceToText(this)?.toString() }
+              .joinToString("\n")
+          }
+      // Abrir un enlace «con Downlink» desde el navegador.
+      Intent.ACTION_VIEW -> intent.dataString
+      else -> null
+    }
+    if (text.isNullOrBlank()) return
     pushSharedText(text)
   }
 
