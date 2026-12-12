@@ -84,8 +84,8 @@ export function getHistory(): Promise<HistoryEntry[]> {
   return invoke<HistoryEntry[]>("get_history");
 }
 
-export function removeHistory(url: string): Promise<void> {
-  return invoke<void>("remove_history", { url });
+export function removeHistory(id: number): Promise<void> {
+  return invoke<void>("remove_history", { id });
 }
 
 export function clearHistory(): Promise<void> {
