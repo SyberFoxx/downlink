@@ -184,6 +184,9 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 
 - **Concurrencia** (`Settings.concurrency`, 1–8, por defecto 2): `pump()` arranca
   pendientes hasta llenar los huecos y vuelve a llamar al terminar cada trabajo.
+- **Fragmentos** (`Settings.concurrent_fragments`, 1–16, por defecto 4): se pasan
+  como `--concurrent-fragments`; bajan varias partes del mismo archivo en
+  paralelo (HLS/DASH) y se acotan en `save_settings`.
 - **Pausa**: mata el proceso; `yt-dlp` reanuda el archivo `.part` al reanudar, así
   que **no** se empieza de cero (no pasar `--continue` a mano).
 - **Orden**: el orden del vector `jobs` es el orden de despacho de los pendientes.
@@ -305,6 +308,11 @@ versiones viejas. La miniatura se guarda como URL, no como bytes.
 `ytdlp.rs::build_args` es la única fuente de argumentos. Añadir una opción
 significa: campo en `DownloadOptions` (Rust + `types.ts`), su uso en
 `build_args`, su control en `OptionsPanel.svelte` y su resumen en `options.ts`.
+
+Los ajustes **globales** del motor viven en `Settings` y no en `DownloadOptions`:
+`--limit-rate` y `--proxy` se añaden en `build_download_args` (el proxy también
+en `common_args`, porque vale para sondear), y `save_settings` los valida con
+`settings::valid_limit_rate` / `valid_proxy` antes de guardarlos.
 
 ### Motor (yt-dlp y ffmpeg)
 
@@ -603,7 +611,8 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   [bundle, android]`): junta los artefactos con `download-artifact` y crea la
   release subiendo los ficheros (`gh release create <tag> "${assets[@]}"`, con
   los nombres sacados de `find dist -type f`; o `gh release upload --clobber` si
-  la release ya existe). **Ojo**: los artefactos llegan con la subcarpeta de cada
+  la release ya existe). Las notas salen de `scripts/release-notes.sh <versión>`
+  (la sección del `CHANGELOG.md`); si no hay sección, `--generate-notes`. **Ojo**: los artefactos llegan con la subcarpeta de cada
   plataforma (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande
   a directorios y `gh` falla con «read dist/rpm: is a directory».
 

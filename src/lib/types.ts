@@ -132,6 +132,12 @@ export interface Settings {
   cookiesBrowser: string | null;
   cookiesFile: string | null;
   concurrency: number;
+  /** Fragmentos simultáneos por descarga (1–16). */
+  concurrentFragments: number;
+  /** Límite de velocidad (`--limit-rate`, p. ej. "4.2M"); null = sin límite. */
+  limitRate: string | null;
+  /** Proxy (`--proxy`, p. ej. "socks5://127.0.0.1:1080"); null = directo. */
+  proxy: string | null;
   /** Busca y aplica actualizaciones de yt-dlp al arrancar. */
   autoUpdateYtdlp: boolean;
   /** Descarga ffmpeg al arrancar si no hay ninguno disponible. */

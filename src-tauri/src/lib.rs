@@ -240,7 +240,29 @@ async fn get_settings(app: tauri::AppHandle) -> Result<Settings, String> {
 
 /// Guarda la configuración y la aplica en memoria.
 #[tauri::command]
-async fn save_settings(app: tauri::AppHandle, settings: Settings) -> Result<(), String> {
+async fn save_settings(app: tauri::AppHandle, mut settings: Settings) -> Result<(), String> {
+    // Normaliza lo que la interfaz manda como texto libre y valida lo que
+    // yt-dlp rechazaría al arrancar la descarga.
+    settings.concurrent_fragments = settings
+        .concurrent_fragments
+        .clamp(settings::MIN_FRAGMENTS, settings::MAX_FRAGMENTS);
+    settings.limit_rate = settings::clean_optional(settings.limit_rate);
+    settings.proxy = settings::clean_optional(settings.proxy);
+    if let Some(rate) = settings.limit_rate.as_deref()
+        && !settings::valid_limit_rate(rate)
+    {
+        return Err(format!(
+            "El límite de velocidad «{rate}» no es válido. Usa un número con K, M o G (por ejemplo 4.2M)."
+        ));
+    }
+    if let Some(proxy) = settings.proxy.as_deref()
+        && !settings::valid_proxy(proxy)
+    {
+        return Err(format!(
+            "El proxy «{proxy}» no es válido. Usa una URL como socks5://127.0.0.1:1080."
+        ));
+    }
+
     settings::save(&app, &settings)?;
     {
         let settings_clone = settings.clone();

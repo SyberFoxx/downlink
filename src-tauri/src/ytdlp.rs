@@ -150,6 +150,12 @@ fn common_args(settings: &Settings, url: &str) -> Vec<String> {
         args.push(path.display().to_string());
     }
 
+    // El proxy vale para descargar y para sondear.
+    if let Some(proxy) = limpio(settings.proxy.as_deref()) {
+        args.push("--proxy".into());
+        args.push(proxy.to_string());
+    }
+
     // YouTube exige resolver desafíos JS con el script oficial (EJS).
     if is_youtube(url) {
         args.push("--remote-components".into());
@@ -157,6 +163,11 @@ fn common_args(settings: &Settings, url: &str) -> Vec<String> {
     }
 
     args
+}
+
+/// Texto de un ajuste opcional, sin espacios y descartando el vacío.
+fn limpio(value: Option<&str>) -> Option<&str> {
+    value.map(str::trim).filter(|texto| !texto.is_empty())
 }
 
 fn opt_f64(raw: &str) -> Option<f64> {
@@ -443,6 +454,23 @@ pub fn build_download_args(
         "--output".into(),
         "%(title)s [%(id)s].%(ext)s".into(),
     ]);
+
+    // Fragmentos simultáneos: acelera HLS/DASH sin cambiar el archivo final.
+    args.push("--concurrent-fragments".into());
+    args.push(
+        settings
+            .concurrent_fragments
+            .clamp(
+                crate::settings::MIN_FRAGMENTS,
+                crate::settings::MAX_FRAGMENTS,
+            )
+            .to_string(),
+    );
+
+    if let Some(rate) = limpio(settings.limit_rate.as_deref()) {
+        args.push("--limit-rate".into());
+        args.push(rate.to_string());
+    }
 
     // Recorte de un fragmento.
     if let Some(section) = options.clip_section() {
@@ -1673,6 +1701,79 @@ mod tests {
         let args = build_download_args(&no_cookies(), "--config-location /tmp/x", &options);
         assert_eq!(args[args.len() - 1], "--config-location /tmp/x");
         assert_eq!(args[args.len() - 2], "--");
+    }
+
+    #[test]
+    fn los_fragmentos_simultaneos_van_a_yt_dlp() {
+        let mut settings = no_cookies();
+        settings.concurrent_fragments = 8;
+        let args = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--concurrent-fragments", "8"]),
+            "faltan los fragmentos configurados"
+        );
+    }
+
+    #[test]
+    fn los_fragmentos_se_acotan_al_rango_valido() {
+        let mut settings = no_cookies();
+        settings.concurrent_fragments = 0;
+        let args = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--concurrent-fragments", "1"])
+        );
+
+        settings.concurrent_fragments = 99;
+        let args = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--concurrent-fragments", "16"])
+        );
+    }
+
+    #[test]
+    fn limite_y_proxy_solo_cuando_estan_definidos() {
+        let mut settings = no_cookies();
+        let sin = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(!sin.iter().any(|a| a == "--limit-rate" || a == "--proxy"));
+
+        settings.limit_rate = Some("4.2M".into());
+        settings.proxy = Some("socks5://127.0.0.1:1080".into());
+        let con = build_download_args(
+            &settings,
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(con.windows(2).any(|w| w == ["--limit-rate", "4.2M"]));
+        assert!(
+            con.windows(2)
+                .any(|w| w == ["--proxy", "socks5://127.0.0.1:1080"])
+        );
+
+        // El proxy también se usa al sondear el enlace.
+        assert!(
+            probe_args(&settings, "https://vimeo.com/1")
+                .windows(2)
+                .any(|w| w == ["--proxy", "socks5://127.0.0.1:1080"])
+        );
     }
 
     #[test]

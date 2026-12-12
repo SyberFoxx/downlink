@@ -493,6 +493,21 @@
     <p class="mt-1.5 text-[11px] text-ink-faint">
       Aplica de inmediato: si subes el número, arrancan los pendientes de la cola.
     </p>
+
+    <div class="mt-4 flex items-center gap-3">
+      <select
+        bind:value={settings.value.concurrentFragments}
+        aria-label="Fragmentos simultáneos por descarga"
+        class="tap w-40 rounded-lg border border-line bg-surface/50 px-3 py-2 text-sm text-ink outline-none focus:border-accent"
+      >
+        {#each [1, 2, 4, 8, 16] as n (n)}
+          <option value={n}>{n} fragmento{n === 1 ? "" : "s"}</option>
+        {/each}
+      </select>
+      <p class="text-[11px] text-ink-faint">
+        Por descarga; se aplica a la siguiente.
+      </p>
+    </div>
   </section>
 
   <!-- Descargas y comportamiento -->
@@ -558,6 +573,39 @@
         Se crea si no existe. Se aplica a las descargas nuevas.
       </p>
     {/if}
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      <label class="block">
+        <span class="mb-1 block text-xs text-ink-muted">Límite de velocidad</span>
+        <input
+          type="text"
+          value={settings.value.limitRate ?? ""}
+          oninput={(event) =>
+            (settings.value.limitRate = event.currentTarget.value || null)}
+          placeholder="Sin límite (ej. 4.2M)"
+          aria-label="Límite de velocidad"
+          class="tap w-full rounded-lg border border-line bg-surface/50 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+        />
+        <span class="mt-1 block text-[11px] text-ink-faint">
+          Un número con K, M o G. Vacío = sin límite.
+        </span>
+      </label>
+      <label class="block">
+        <span class="mb-1 block text-xs text-ink-muted">Proxy</span>
+        <input
+          type="text"
+          value={settings.value.proxy ?? ""}
+          oninput={(event) =>
+            (settings.value.proxy = event.currentTarget.value || null)}
+          placeholder="Sin proxy (ej. socks5://127.0.0.1:1080)"
+          aria-label="Proxy"
+          class="tap w-full rounded-lg border border-line bg-surface/50 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
+        />
+        <span class="mt-1 block text-[11px] text-ink-faint">
+          http, https, socks4 o socks5. Vale para descargar y analizar.
+        </span>
+      </label>
+    </div>
 
     <div class="mt-4 space-y-3">
       <label class="tap flex cursor-pointer items-start gap-3">
