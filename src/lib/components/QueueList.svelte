@@ -35,6 +35,17 @@
   let temporizador: ReturnType<typeof setTimeout> | null = null;
 
   let visibles = $derived(jobs.filter((j) => !ocultas.includes(j.id)));
+
+  /** Modo de selección múltiple y los trabajos marcados. */
+  let selecting = $state(false);
+  let selected = $state<Set<number>>(new Set());
+  let failed = $derived(
+    visibles.filter((j) => j.status === "error" || j.status === "cancelled").length,
+  );
+  let selectedJobs = $derived(visibles.filter((j) => selected.has(j.id)));
+  let hasRetryableSelected = $derived(
+    selectedJobs.some((j) => j.status === "error" || j.status === "cancelled"),
+  );
   let dragCenters: { id: number; center: number }[] = [];
   let pendingY: number | null = null;
   let frame = 0;
@@ -50,6 +61,54 @@
   $effect(() => {
     if (ocultas.length > 0 && !jobs.some((j) => ocultas.includes(j.id))) {
       ocultas = [];
+    }
+  });
+
+  function toggleSelecting() {
+    selecting = !selecting;
+    if (!selecting) selected = new Set();
+  }
+
+  function toggleSelect(id: number) {
+    const next = new Set(selected);
+    if (next.has(id)) {
+      next.delete(id);
+    } else {
+      next.add(id);
+    }
+    selected = next;
+  }
+
+  /** Reencola todos los fallidos o cancelados de una vez. */
+  function retryAllFailed() {
+    for (const job of visibles) {
+      if (job.status === "error" || job.status === "cancelled") onRetry(job.id);
+    }
+  }
+
+  function retrySelected() {
+    for (const job of selectedJobs) {
+      if (job.status === "error" || job.status === "cancelled") onRetry(job.id);
+    }
+    selected = new Set();
+  }
+
+  function removeSelected() {
+    for (const job of selectedJobs) onCancel(job.id);
+    selected = new Set();
+  }
+
+  /** Manda un pendiente al principio de la cola (prioridad por fila). */
+  function prioritize(id: number) {
+    const order = queuedIds();
+    if (order[0] === id) return;
+    onReorder([id, ...order.filter((other) => other !== id)]);
+  }
+
+  // Un trabajo que desaparece no puede seguir seleccionado.
+  $effect(() => {
+    if (selected.size > 0 && !jobs.some((j) => selected.has(j.id))) {
+      selected = new Set();
     }
   });
 
@@ -183,15 +242,59 @@
       {/if}
     </div>
 
-    {#if finished > 0}
-      <button
-        class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong"
-        onclick={limpiarTerminadas}
-      >
-        Limpiar completadas
-      </button>
-    {/if}
+    <div class="flex items-center gap-1">
+      {#if failed > 0 && !selecting}
+        <button
+          class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-accent"
+          onclick={retryAllFailed}
+        >
+          Reintentar fallidos
+        </button>
+      {/if}
+      {#if visibles.length > 0}
+        <button
+          class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong"
+          onclick={toggleSelecting}
+        >
+          {selecting ? "Listo" : "Seleccionar"}
+        </button>
+      {/if}
+      {#if finished > 0 && !selecting}
+        <button
+          class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong"
+          onclick={limpiarTerminadas}
+        >
+          Limpiar completadas
+        </button>
+      {/if}
+    </div>
   </div>
+
+  {#if selecting}
+    <div
+      class="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line bg-surface/40 px-4 py-2 text-xs text-ink-soft"
+    >
+      <span>{selected.size} seleccionado{selected.size === 1 ? "" : "s"}</span>
+      <div class="flex items-center gap-1">
+        <button
+          class="tap rounded-md px-2 py-1 text-[11px] transition-colors hover:bg-surface disabled:opacity-40 {hasRetryableSelected
+            ? 'text-accent'
+            : 'text-ink-muted'}"
+          disabled={!hasRetryableSelected}
+          onclick={retrySelected}
+        >
+          Reintentar
+        </button>
+        <button
+          class="tap rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong disabled:opacity-40"
+          disabled={selected.size === 0}
+          onclick={removeSelected}
+        >
+          Quitar
+        </button>
+      </div>
+    </div>
+  {/if}
 
   {#if deshacer}
     <div
@@ -291,6 +394,11 @@
           onReorderMove={handleReorderMove}
           onReorderEnd={handleReorderEnd}
           onReorderKey={handleReorderKey}
+          selecting={selecting}
+          selected={selected.has(job.id)}
+          onSelect={() => toggleSelect(job.id)}
+          canPrioritize={job.status === "queued" && queuedIds()[0] !== job.id}
+          onPrioritize={prioritize}
         />
       {/each}
     </div>
