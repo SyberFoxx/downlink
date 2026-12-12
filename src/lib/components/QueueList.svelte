@@ -29,20 +29,55 @@
 
   let dragId = $state<number | null>(null);
   let dragOverId = $state<number | null>(null);
+  /** Terminadas ocultas mientras corre la ventana de «Deshacer». */
+  let ocultas = $state<number[]>([]);
+  let deshacer = $state(false);
+  let temporizador: ReturnType<typeof setTimeout> | null = null;
+
+  let visibles = $derived(jobs.filter((j) => !ocultas.includes(j.id)));
   let dragCenters: { id: number; center: number }[] = [];
   let pendingY: number | null = null;
   let frame = 0;
   let listEl = $state<HTMLElement | null>(null);
 
   let active = $derived(
-    jobs.filter((j) => j.status !== "done" && j.status !== "error" && j.status !== "cancelled")
+    visibles.filter((j) => j.status !== "done" && j.status !== "error" && j.status !== "cancelled")
       .length,
   );
-  let finished = $derived(jobs.length - active);
+  let finished = $derived(visibles.length - active);
+
+  // Cuando el backend ya quitó las terminadas, la lista oculta sobra.
+  $effect(() => {
+    if (ocultas.length > 0 && !jobs.some((j) => ocultas.includes(j.id))) {
+      ocultas = [];
+    }
+  });
+
+  /** Oculta las terminadas y deja 6 s para deshacer antes de borrarlas de verdad. */
+  function limpiarTerminadas() {
+    const ids = visibles
+      .filter((j) => j.status === "done" || j.status === "error" || j.status === "cancelled")
+      .map((j) => j.id);
+    if (ids.length === 0) return;
+    ocultas = [...ocultas, ...ids];
+    deshacer = true;
+    if (temporizador) clearTimeout(temporizador);
+    temporizador = setTimeout(() => {
+      deshacer = false;
+      onClearFinished();
+    }, 6000);
+  }
+
+  function deshacerLimpiar() {
+    if (temporizador) clearTimeout(temporizador);
+    temporizador = null;
+    deshacer = false;
+    ocultas = [];
+  }
 
   /** Ids de los pendientes, en el orden que ve el usuario. */
   function queuedIds(): number[] {
-    return jobs.filter((j) => j.status === "queued").map((j) => j.id);
+    return visibles.filter((j) => j.status === "queued").map((j) => j.id);
   }
 
   function move(sourceId: number, targetId: number) {
@@ -135,7 +170,7 @@
   <div class="mb-2.5 flex items-baseline justify-between gap-3 px-1">
     <div class="flex items-baseline gap-2">
       <h2 class="text-[13px] font-medium text-ink-strong">Cola</h2>
-      {#if jobs.length > 0}
+      {#if visibles.length > 0}
         <span class="text-xs text-ink-faint">
           {#if active > 0}
             {active} activa{active === 1 ? "" : "s"}
@@ -151,12 +186,26 @@
     {#if finished > 0}
       <button
         class="tap shrink-0 rounded-md px-2 py-1 text-[11px] text-ink-muted transition-colors hover:bg-surface hover:text-ink-strong"
-        onclick={onClearFinished}
+        onclick={limpiarTerminadas}
       >
         Limpiar completadas
       </button>
     {/if}
   </div>
+
+  {#if deshacer}
+    <div
+      class="mb-2.5 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface/40 px-4 py-2 text-xs text-ink-soft"
+    >
+      <span>Se quitaron las terminadas; se borran del todo en unos segundos.</span>
+      <button
+        class="tap shrink-0 rounded-md border border-line px-2.5 py-1 text-[11px] text-ink transition-colors hover:bg-surface"
+        onclick={deshacerLimpiar}
+      >
+        Deshacer
+      </button>
+    </div>
+  {/if}
 
   {#if loading}
     <div class="space-y-2" aria-hidden="true">
@@ -175,7 +224,7 @@
         </div>
       {/each}
     </div>
-  {:else if jobs.length === 0}
+  {:else if visibles.length === 0}
     <!-- Estado vacío sin recuadro punteado: una bandeja quieta con sus dos
          formas de entrar, para que la vista no parezca un formulario sin usar. -->
     <div
@@ -227,7 +276,7 @@
       role="list"
       bind:this={listEl}
     >
-      {#each jobs as job (job.id)}
+      {#each visibles as job (job.id)}
         <DownloadRow
           {job}
           reorderable={job.status === "queued"}
