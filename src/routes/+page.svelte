@@ -3,18 +3,22 @@
   import { fly } from "svelte/transition";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import EngineIndicator from "$lib/components/EngineIndicator.svelte";
+  import ClipboardBubble from "$lib/components/ClipboardBubble.svelte";
   import Toasts from "$lib/components/Toasts.svelte";
   import { initTheme, theme } from "$lib/theme.svelte";
   import { startEngineListener } from "$lib/engine.svelte";
   import { checkForAppUpdate } from "$lib/update.svelte";
+  import { readClipboardText, onNavigate } from "$lib/api";
+  import { isAndroid } from "$lib/utils";
+  import { clipboardUrl, shouldSuggest } from "$lib/clipboard";
   import {
+    downloads,
     extractUrls,
     handleIncoming,
     handleShared,
     startQueueListener,
     startShareListener,
   } from "$lib/downloads.svelte";
-  import { onNavigate } from "$lib/api";
   import type { AppView } from "$lib/types";
   import { ui } from "$lib/ui.svelte";
   import AppearanceView from "$lib/views/AppearanceView.svelte";
@@ -24,6 +28,10 @@
 
   let view = $state<AppView>("descargas");
   let dropActive = $state(false);
+  /** Enlace copiado que la burbuja está ofreciendo (solo escritorio). */
+  let sugerido = $state<string | null>(null);
+  let ultimoSugerido = $state<string | null>(null);
+  let ocultarBurbuja: ReturnType<typeof setTimeout> | null = null;
   let dragDepth = 0;
   /** Contenedor con scroll: al cambiar de vista volvemos arriba. */
   let mainEl = $state<HTMLElement | null>(null);
@@ -120,6 +128,25 @@
     // Aviso de versión nueva: silencioso, sin red no molesta a nadie.
     void checkForAppUpdate(true);
 
+    // Burbuja de enlaces copiados: solo escritorio. En Android el sistema no
+    // deja leer el portapapeles en segundo plano.
+    let sondeo: ReturnType<typeof setInterval> | null = null;
+    if (!isAndroid()) {
+      sondeo = setInterval(async () => {
+        try {
+          const url = clipboardUrl(await readClipboardText());
+          if (shouldSuggest(url, ultimoSugerido, downloads.url) && url) {
+            ultimoSugerido = url;
+            sugerido = url;
+            if (ocultarBurbuja) clearTimeout(ocultarBurbuja);
+            ocultarBurbuja = setTimeout(() => (sugerido = null), 12000);
+          }
+        } catch {
+          // Sin permiso o sin portapapeles: se reintenta en el próximo tick.
+        }
+      }, 1300);
+    }
+
     // Atajos de escritorio: Ctrl/Cmd+, abre Ajustes y Ctrl/Cmd+F busca en el
     // historial (Ctrl+V ya lo cubre el pegado global).
     const onKeydown = (event: KeyboardEvent) => {
@@ -161,6 +188,8 @@
       unlistenEngine.then((un) => un());
       unlistenShare.then((un) => un());
       unlistenNavigate.then((un) => un());
+      if (sondeo) clearInterval(sondeo);
+      if (ocultarBurbuja) clearTimeout(ocultarBurbuja);
       window.removeEventListener("keydown", onKeydown);
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("dragenter", onDragEnter);
@@ -218,6 +247,18 @@
       Suelta para añadir a la cola
     </div>
   </div>
+{/if}
+
+{#if sugerido}
+  <ClipboardBubble
+    url={sugerido}
+    onDownload={() => {
+      const url = sugerido;
+      sugerido = null;
+      if (url) void onIncoming(url);
+    }}
+    onDismiss={() => (sugerido = null)}
+  />
 {/if}
 
 <Toasts />
