@@ -257,6 +257,9 @@ pub struct DownloadOptions {
     /// Incrusta los subtítulos en el vídeo en vez de dejar archivos .srt.
     #[serde(default)]
     pub embed_subtitles: bool,
+    /// Parte el resultado por capítulos (`--split-chapters`).
+    #[serde(default)]
+    pub split_chapters: bool,
     /// Quita o marca segmentos promocionales con SponsorBlock (solo YouTube).
     #[serde(default)]
     pub sponsorblock: bool,
@@ -457,6 +460,10 @@ pub fn build_download_args(
         "--output".into(),
         crate::settings::filename_template(settings).to_string(),
     ]);
+
+    if options.split_chapters {
+        args.push("--split-chapters".into());
+    }
 
     // Fragmentos simultáneos: acelera HLS/DASH sin cambiar el archivo final.
     args.push("--concurrent-fragments".into());
@@ -1792,6 +1799,34 @@ mod tests {
                 .windows(2)
                 .any(|w| w == ["--proxy", "socks5://127.0.0.1:1080"])
         );
+    }
+
+    #[test]
+    fn partir_por_capitulos_solo_agrega_la_bandera() {
+        let options = DownloadOptions {
+            split_chapters: true,
+            ..DownloadOptions::default()
+        };
+        let args = build_download_args(&no_cookies(), "https://vimeo.com/1", &options);
+        assert!(args.iter().any(|a| a == "--split-chapters"));
+        // La plantilla de salida no cambia: con `%(section_*)` en la descarga
+        // principal se generaba un «NA - NA» que yt-dlp no usaba para los cortes.
+        assert!(
+            args.windows(2)
+                .any(|w| w == ["--output", crate::settings::DEFAULT_FILENAME_TEMPLATE])
+        );
+        assert!(!args.iter().any(|a| a.contains("section_number")));
+    }
+
+    #[test]
+    fn sin_capitulos_no_hay_bandera_ni_plantilla_especial() {
+        let args = build_download_args(
+            &no_cookies(),
+            "https://vimeo.com/1",
+            &DownloadOptions::default(),
+        );
+        assert!(!args.iter().any(|a| a == "--split-chapters"));
+        assert!(!args.iter().any(|a| a.contains("section_number")));
     }
 
     #[test]

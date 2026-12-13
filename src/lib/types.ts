@@ -56,6 +56,8 @@ export interface DownloadOptions {
   subtitles: boolean;
   /** Idiomas de subtítulos separados por coma (p. ej. "es,en"). */
   subtitleLangs: string;
+  /** Parte el resultado por capítulos. */
+  splitChapters: boolean;
   /** Incluye subtítulos automáticos. */
   subtitleAuto: boolean;
   /** Incrusta los subtítulos en el vídeo en vez de dejar archivos .srt. */

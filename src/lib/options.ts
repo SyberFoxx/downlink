@@ -25,6 +25,7 @@ export function defaultOptions(): DownloadOptions {
     subtitleLangs: "es",
     subtitleAuto: true,
     embedSubtitles: true,
+    splitChapters: false,
     sponsorblock: false,
     sponsorblockMode: "remove",
     sponsorblockCategories: ["sponsor", "selfpromo"],
@@ -268,6 +269,7 @@ export function summarizeOptions(options: DownloadOptions): string {
   if (options.subtitles) {
     parts.push(options.embedSubtitles ? "subs incrustados" : "subtítulos");
   }
+  if (options.splitChapters) parts.push("por capítulos");
   if (options.sponsorblock) {
     parts.push(
       options.sponsorblockMode === "mark" ? "segmentos marcados" : "sin patrocinios",
