@@ -3,9 +3,6 @@
   import {
     appFolders,
     appVersion,
-    checkFfmpegUpdate,
-    checkJsRuntimeUpdate,
-    checkYtdlpUpdate,
     copyText,
     defaultDownloadDir,
     diagnosticReport,
@@ -14,22 +11,19 @@
     logFilePath,
     pickDownloadTree,
     openExternal,
-    pickCookiesFile,
     pickDownloadFolder,
     probeUrl,
     trayAvailable,
-    updateFfmpeg,
-    updateJsRuntime,
-    updateYtdlp,
   } from "$lib/api";
-  import EngineUpdateRow from "$lib/components/EngineUpdateRow.svelte";
   import Logo from "$lib/components/Logo.svelte";
+  import CookiesSection from "$lib/views/settings/CookiesSection.svelte";
+  import EngineSection from "$lib/views/settings/EngineSection.svelte";
   import { DEFAULT_FILENAME_TEMPLATE, previewTemplate } from "$lib/options";
   import { settings } from "$lib/settings.svelte";
   import { toast } from "$lib/toast.svelte";
   import { appUpdate, checkForAppUpdate } from "$lib/update.svelte";
   import { extractError, isAndroid } from "$lib/utils";
-  import type { BrowserInfo, CookiesMode, EngineInfo, ShareAction } from "$lib/types";
+  import type { BrowserInfo, EngineInfo, ShareAction } from "$lib/types";
 
   /** Repositorio del proyecto, para enlazarlo desde «Acerca de». */
   const REPO_URL = "https://github.com/SyberFoxx/downlink";
@@ -117,25 +111,6 @@
   let testing = $state<"youtube" | "no-cookies" | null>(null);
   let testResult = $state<{ ok: boolean; message: string } | null>(null);
 
-  const modes: { id: CookiesMode; label: string; description: string }[] = [
-    {
-      id: "none",
-      label: "Sin cookies",
-      description: "Para sitios públicos que no exigen sesión",
-    },
-    {
-      id: "browser",
-      label: "Desde el navegador",
-      description: "Recomendado para YouTube: usa tu sesión iniciada",
-    },
-    {
-      id: "file",
-      label: "Archivo cookies.txt",
-      description: isAndroid()
-        ? "Recomendado: expórtalo en el ordenador y pásalo al teléfono"
-        : "Si usas un navegador portátil o quieres control manual",
-    },
-  ];
 
   /// Modos que tienen sentido donde corre la app. En Android «desde el navegador»
   /// es imposible y además engañoso, así que no se muestra:
@@ -151,9 +126,6 @@
   ///
   /// La única vía real es pasar un `cookies.txt`, así que ahí esa pasa a ser la
   /// opción recomendada.
-  const availableModes = $derived(
-    isAndroid() ? modes.filter((mode) => mode.id !== "browser") : modes,
-  );
 
   const shareModes: { id: ShareAction; label: string; description: string }[] = [
     {
@@ -228,15 +200,6 @@
     saving = false;
   }
 
-  async function chooseFile() {
-    try {
-      const file = await pickCookiesFile();
-      if (file) settings.value.cookiesFile = file;
-    } catch (e) {
-      toast.error(`No se pudo abrir el selector de archivos. ${extractError(e)}`);
-    }
-  }
-
   async function chooseFolder() {
     try {
       const folder = await pickDownloadFolder();
@@ -266,12 +229,6 @@
     }
   }
 
-  let browserMissing = $derived(
-    settings.value.cookiesMode === "browser" && browsers.length === 0,
-  );
-  let fileMissing = $derived(
-    settings.value.cookiesMode === "file" && !settings.value.cookiesFile,
-  );
 </script>
 
 <div class="mx-auto max-w-[1040px] px-6 py-10 md:px-10">
@@ -282,206 +239,8 @@
     </p>
   </header>
 
-  <!-- Cookies -->
-  <section class="mb-8">
-    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Cookies</h2>
-    <p class="mb-4 text-xs text-ink-muted">
-      {#if isAndroid()}
-        YouTube exige verificación anti-bot cada vez más seguido. En Android la única
-        forma de usar tu sesión es un archivo <span class="text-ink">cookies.txt</span>
-        exportado desde el navegador de tu ordenador.
-      {:else}
-        YouTube exige verificación anti-bot cada vez más seguido. Con las cookies de tu
-        navegador (sesión iniciada) las descargas funcionan de forma confiable.
-      {/if}
-    </p>
-
-    <div class="space-y-2">
-      {#each availableModes as mode (mode.id)}
-        <label
-          class="flex cursor-pointer items-start gap-3 rounded-lg border px-3.5 py-2.5 transition-colors {settings.value.cookiesMode ===
-          mode.id
-            ? 'border-accent/60 bg-accent/5'
-            : 'border-line bg-surface/30 hover:border-line-strong'}"
-        >
-          <input
-            type="radio"
-            name="cookies-mode"
-            value={mode.id}
-            bind:group={settings.value.cookiesMode}
-            class="mt-0.5 size-3.5 max-md:size-5 accent-accent"
-          />
-          <span class="min-w-0">
-            <span class="block text-sm text-ink">{mode.label}</span>
-            <span class="block text-xs text-ink-muted">{mode.description}</span>
-          </span>
-        </label>
-      {/each}
-    </div>
-
-    {#if settings.value.cookiesMode === "browser"}
-      <div class="mt-3">
-        {#if browserMissing}
-          <p class="text-xs text-warn">
-            No se detectó ningún navegador con perfil en este equipo.
-          </p>
-        {:else}
-          <span class="mb-1 block text-xs text-ink-muted">Navegador</span>
-          <select
-            bind:value={settings.value.cookiesBrowser}
-            aria-label="Navegador del que extraer cookies"
-            class="tap w-full rounded-lg border border-line bg-surface/50 px-3 py-2 text-sm text-ink outline-none focus:border-accent"
-          >
-            {#each browsers as browser (browser.id)}
-              <option value={browser.id}>{browser.label}</option>
-            {/each}
-          </select>
-          <p class="mt-1.5 text-[11px] text-ink-faint">
-            Debe estar iniciada la sesión en YouTube. Si falla, cierra el navegador e
-            intenta de nuevo.
-          </p>
-        {/if}
-      </div>
-    {:else if settings.value.cookiesMode === "file"}
-      <div class="mt-3">
-        <div class="flex gap-2">
-          <input
-            type="text"
-            bind:value={settings.value.cookiesFile}
-            placeholder="/ruta/a/cookies.txt"
-            class="tap min-w-0 flex-1 rounded-lg border border-line bg-surface/50 px-3 py-2 text-sm text-ink outline-none placeholder:text-ink-faint focus:border-accent"
-          />
-          <button
-            class="tap rounded-lg border border-line px-3 text-sm text-ink-strong transition-colors hover:bg-surface"
-            onclick={chooseFile}
-          >
-            Elegir…
-          </button>
-        </div>
-        {#if fileMissing}
-          <p class="mt-1.5 text-[11px] text-warn">
-            Selecciona un archivo cookies.txt
-          </p>
-        {/if}
-      </div>
-    {/if}
-  </section>
-
-  <!-- Motor -->
-  <section class="mb-8">
-    <h2 class="mb-1 text-[13px] font-medium text-ink-strong">Motor</h2>
-    <div
-      class="rounded-2xl border border-line bg-surface/25 px-3.5 py-3 text-sm"
-    >
-      <div class="flex items-center justify-between py-0.5">
-        <span class="text-ink-muted">yt-dlp</span>
-        <span class="flex items-center gap-2">
-          <span class="font-mono text-xs text-ink-strong">
-            {engine?.ytdlpVersion ?? "no encontrado"}
-          </span>
-          {#if engine?.ytdlpSource}
-            <span
-              class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-soft"
-              title={engine.ytdlpPath ?? undefined}
-            >
-              {engine.ytdlpSource}
-            </span>
-          {/if}
-        </span>
-      </div>
-      <div class="flex items-center justify-between py-0.5">
-        <span class="text-ink-muted">Runtime JS (desafíos YouTube)</span>
-        {#if engine?.jsRuntime}
-          <span class="flex items-center gap-2">
-            <span class="font-mono text-xs text-ok">
-              {engine.jsRuntime} ✓
-            </span>
-            {#if engine.jsRuntimeSource}
-              <span class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-soft">
-                {engine.jsRuntimeSource}
-              </span>
-            {/if}
-          </span>
-        {:else}
-          <span class="text-xs text-warn">
-            no detectado — necesario para YouTube
-          </span>
-        {/if}
-      </div>
-      <div class="flex items-center justify-between py-0.5">
-        <span class="text-ink-muted">ffmpeg (conversión y audio)</span>
-        {#if engine?.ffmpegVersion}
-          <span class="flex items-center gap-2">
-            <span class="font-mono text-xs text-ok">
-              {engine.ffmpegVersion} ✓
-            </span>
-            {#if engine.ffmpegSource}
-              <span
-                class="rounded bg-elevated px-1.5 py-0.5 text-[10px] text-ink-soft"
-                title={engine.ffmpegPath ?? undefined}
-              >
-                {engine.ffmpegSource}
-              </span>
-            {/if}
-          </span>
-        {:else}
-          <span class="text-xs text-warn">
-            no detectado — instálalo para convertir formatos
-          </span>
-        {/if}
-      </div>
-    </div>
-
-    <!-- Actualización de los motores -->
-    <EngineUpdateRow
-      engine="yt-dlp"
-      name="yt-dlp"
-      idleLabel="Buscar actualizaciones de yt-dlp"
-      autoLabel="Buscar actualizaciones al iniciar la app"
-      bind:autoChecked={settings.value.autoUpdateYtdlp}
-      check={checkYtdlpUpdate}
-      update={updateYtdlp}
-      onChanged={refreshEngine}
-    />
-
-    <EngineUpdateRow
-      engine="ffmpeg"
-      name="ffmpeg"
-      idleLabel="Descargar ffmpeg"
-      missingLabel="No hay un ffmpeg que funcione en el sistema"
-      autoLabel="Descargar ffmpeg al iniciar si falta"
-      hint={isAndroid()
-        ? "ffmpeg va incluido con la aplicación: no hay que descargarlo ni actualizarlo."
-        : "Los builds de ffmpeg pesan ~150 MB. Si ya tienes ffmpeg instalado se respeta el tuyo."}
-      bundled={isAndroid()}
-      bind:autoChecked={settings.value.autoDownloadFfmpeg}
-      check={checkFfmpegUpdate}
-      update={updateFfmpeg}
-      onChanged={refreshEngine}
-    />
-
-    <EngineUpdateRow
-      engine="quickjs"
-      name="runtime JS"
-      idleLabel="Descargar runtime JS (quickjs)"
-      missingLabel="YouTube necesita un runtime JS y no hay ninguno disponible"
-      autoLabel="Descargar el runtime JS al iniciar si falta"
-      hint={isAndroid()
-        ? "quickjs va incluido con la aplicación: no hay que descargarlo ni actualizarlo."
-        : "Es un binario diminuto (~2,5 MB) para resolver los desafíos de YouTube; evita tener que instalar Node.js. Si ya tienes node, deno o bun, se respeta el tuyo."}
-      bundled={isAndroid()}
-      bind:autoChecked={settings.value.autoDownloadJsRuntime}
-      check={checkJsRuntimeUpdate}
-      update={updateJsRuntime}
-      onChanged={refreshEngine}
-    />
-
-    {#if logPath && !isAndroid()}
-      <p class="mt-3 text-[11px] text-ink-faint">
-        Registro: <span class="copyable font-mono break-all text-ink-muted">{logPath}</span>
-      </p>
-    {/if}
-  </section>
+  <CookiesSection {browsers} />
+  <EngineSection {engine} {logPath} onChanged={refreshEngine} />
 
   <!-- Compartir desde otras apps (solo Android) -->
   {#if isAndroid()}
