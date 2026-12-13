@@ -55,7 +55,8 @@ downlink/
 │   │       ├── DownloadsView.svelte # URL, probe, opciones, cola, pegado/arrastre
 │   │       ├── HistoryView.svelte   # Galería del historial, búsqueda, re-descarga
 │   │       ├── AppearanceView.svelte# Tema, acento, fondo, paleta del escritorio (una sola rejilla)
-│   │       └── SettingsView.svelte  # Cookies, concurrencia, motor, «Acerca de», probar conexión
+│   │       ├── SettingsView.svelte  # Ajustes (compone las secciones)
+│   │       └── settings/            # CookiesSection, EngineSection
 │   └── app.css                  # Tailwind, tokens de diseño y capa de fondo
 ├── static/
 │   ├── brand/icon.svg           # Marca: fuente única de iconos y favicon
@@ -75,7 +76,9 @@ downlink/
 │   │   ├── media_store.rs       # Android: publicar en la galería, abrir archivos y elegir (JNI)
 │   │   ├── foreground.rs        # Android: puente del servicio en primer plano (mantiene las descargas)
 │   │   ├── share.rs             # Android: recibir enlaces compartidos
-│   │   └── ytdlp.rs             # Args, probe, parser de salida, spawn, errores, tests
+│   │   ├── ytdlp.rs             # Args, tipos, spawn, motor (producción)
+│   │   ├── ytdlp_parse.rs       # Sondeo y parser de salida (submódulo de ytdlp)
+│   │   └── ytdlp_tests.rs       # Tests de ytdlp (módulo con #[path])
 │   ├── gen/android/             # Proyecto Gradle de Android (se genera con tauri android init)
 │   │   └── app/src/main/
 │   │       ├── AndroidManifest.xml                     # Permisos y <service> en primer plano
@@ -236,6 +239,13 @@ Ajustes (`log_file_path`). Alimenta el informe de diagnóstico: el comando
 de `stderr` de yt-dlp (`informe.rs`, buffer en memoria) y la UI lo copia con
 `tauri-plugin-clipboard-manager` (`clipboard-manager:allow-write-text`).
 
+### Burbuja de enlaces copiados (escritorio)
+
+`ClipboardBubble` sondea el portapapeles cada 1,3 s (`clipboard-manager` con
+permiso de lectura) y propone el primer `http(s)` nuevo con «Descargar» o «Ahora
+no». La decisión vive en `clipboard.ts` (`clipboardUrl`/`shouldSuggest`, con
+tests). El botón va al análisis de siempre: nada se encola solo.
+
 ### Atajos y menú de bandeja
 
 En escritorio, `Ctrl/Cmd+,` abre Ajustes y `Ctrl/Cmd+F` pide el foco en el
@@ -348,6 +358,10 @@ en `common_args`, porque vale para sondear), y `save_settings` los valida con
 «Bajar solo lo nuevo» (`Settings.download_archive`) añade
 `--download-archive <destino>/.downlink-archive` en `spawn_process`, antes del
 separador `--`: cada carpeta de destino lleva su propio historial.
+
+`--split-chapters` (casilla «Partir por capítulos») no cambia la plantilla de
+salida: con `%(section_*)` en la descarga principal yt-dlp generaba un «NA - NA»
+y los cortes los nombra él mismo (`título - 001 Capítulo`).
 
 El nombre del archivo sale de `Settings.filename_template` (o de
 `DEFAULT_FILENAME_TEMPLATE`), validado con `settings::valid_filename_template`:
@@ -653,7 +667,9 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
 - Se dispara al etiquetar `v*` (o a mano con `workflow_dispatch`, que solo sube
   los artefactos sin publicar — sirve para probar el workflow, incluido el APK).
 - Job **bundle** (matriz ubuntu + windows): `npm run tauri build -- --bundles …`
-  → `.deb`, `.rpm` y AppImage en Linux; `.msi` y NSIS en Windows. En Linux
+  → `.deb`, `.rpm` y AppImage en Linux; `.msi` y NSIS en Windows. En Windows
+  además copia el binario suelto y la licencia a `bundle/portable` (antes de
+  firmar), crea `Downlink_<versión>_x64-portable.zip` y lo sube con el resto. En Linux
   instala además `libfuse2` y `patchelf` (necesarios para el AppImage). En
   Windows firma los instaladores con `signtool` si existen
   `WINDOWS_CERTIFICATE_BASE64` y `WINDOWS_CERTIFICATE_PASSWORD`; sin ellos

@@ -189,6 +189,14 @@ describe("summarizeOptions", () => {
     ).toBe("1080p · MP4 · -3 dB");
   });
 
+  it("añade «por capítulos» cuando se parte", () => {
+    expect(
+      summarizeOptions(
+        opts({ splitChapters: true, embedMetadata: false, embedThumbnail: false }),
+      ),
+    ).toBe("1080p · MP4 · por capítulos");
+  });
+
   it("describe el recorte, los subtítulos y SponsorBlock", () => {
     expect(
       summarizeOptions(
@@ -245,6 +253,7 @@ describe("defaultOptions", () => {
     expect(options.embedMetadata).toBe(true);
     expect(options.embedThumbnail).toBe(true);
     expect(options.sponsorblockCategories).toContain("sponsor");
+    expect(options.splitChapters).toBe(false);
   });
 });
 

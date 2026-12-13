@@ -439,6 +439,16 @@
           />
           SponsorBlock
         </label>
+        <label
+          class="tap flex cursor-pointer items-center gap-2 text-[11px] font-medium text-ink-muted"
+        >
+          <input
+            type="checkbox"
+            bind:checked={options.splitChapters}
+            class="size-3.5 max-md:size-5 accent-accent"
+          />
+          Partir por capítulos
+        </label>
         {#if options.sponsorblock}
           <div class="flex rounded-lg border border-line bg-canvas/60 p-0.5">
             {#each sponsorblockModes as mode (mode.id)}

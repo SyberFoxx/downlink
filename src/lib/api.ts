@@ -1,6 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { writeText } from "@tauri-apps/plugin-clipboard-manager";
+import { readText, writeText } from "@tauri-apps/plugin-clipboard-manager";
 import { open } from "@tauri-apps/plugin-dialog";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { isAndroid } from "./utils";
@@ -295,4 +295,9 @@ export function readSystemPalette(): Promise<SystemPalette | null> {
 /** Copia texto al portapapeles del sistema. */
 export function copyText(texto: string): Promise<void> {
   return writeText(texto);
+}
+
+/** Lee el portapapeles del sistema (burbuja de enlaces copiados). */
+export function readClipboardText(): Promise<string> {
+  return readText();
 }

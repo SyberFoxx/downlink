@@ -52,7 +52,7 @@ de código.
 - T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — HECHO
 - T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — PENDIENTE
 - T12 — S12 — Tests de `options.ts` y de los formateadores — HECHO
-- T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — PENDIENTE
+- T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — HECHO
 - T14 — S1 — Probar la notificación de fin en un Android 13+ real — HECHO
 - T15 — S14 — Hacer que `ytdlp_command()` respete `DOWNLINK_YTDLP`; test del orden override → gestionado → incluido — HECHO
 
@@ -130,3 +130,11 @@ de código.
   reales que salieron en la prueba: los MP4 directos sin resolución declarada ya
   no fallan con «format is not available» (reserva `/b` en el selector) y
   `SEND_MULTIPLE` acepta `String[]`.
+
+- **L17** T13 implementada: los tests de `ytdlp.rs` viven en `ytdlp_tests.rs`
+  (módulo con `#[path]`, así siguen viendo lo privado); el sondeo y el parser
+  pasaron a `ytdlp_parse.rs`, y `ytdlp.rs` quedó en **731 líneas**. `SettingsView`
+  (961) se partió en `settings/CookiesSection.svelte` y
+  `settings/EngineSection.svelte` y quedó en **748**. No se movieron a `tests/`
+  (integración) porque los tests usan funciones privadas; el `#[path]` cumple el
+  objetivo sin perder esa cobertura.
