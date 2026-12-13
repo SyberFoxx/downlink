@@ -94,6 +94,11 @@ export async function pickTextFile(): Promise<string | null> {
   return typeof selected === "string" ? selected : null;
 }
 
+/** Selector de carpeta del sistema (SAF, Android). Devuelve el árbol o null. */
+export function pickDownloadTree(): Promise<string | null> {
+  return invoke<string | null>("pick_download_tree");
+}
+
 export function diagnosticReport(): Promise<string> {
   return invoke<string>("diagnostic_report");
 }

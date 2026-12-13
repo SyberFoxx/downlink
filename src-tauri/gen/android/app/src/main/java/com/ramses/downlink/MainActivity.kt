@@ -39,6 +39,11 @@ class MainActivity : TauriActivity() {
     ActivityResultContracts.OpenDocument(),
   ) { uri -> deliverPickedFile(uri) }
 
+  /** Selector de carpeta (SAF) para copiar ahí las descargas terminadas. */
+  private val treePicker = registerForActivityResult(
+    ActivityResultContracts.OpenDocumentTree(),
+  ) { uri -> deliverPickedTree(uri) }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     enableEdgeToEdge()
     super.onCreate(savedInstanceState)
@@ -214,6 +219,63 @@ class MainActivity : TauriActivity() {
     pickInto("cookies", arrayOf("text/plain", "*/*"))
   }
 
+  /**
+   * Abre el selector de carpeta del sistema (SAF). Lo llama Rust desde Ajustes.
+   *
+   * El resultado llega por [pushPickedTree] con permiso persistente, así que la
+   * copia funciona también en arranques posteriores.
+   */
+  @Suppress("unused")
+  fun pickDownloadTree() {
+    treePicker.launch(null)
+  }
+
+  private fun deliverPickedTree(uri: android.net.Uri?) {
+    if (uri == null) {
+      pushPickedTree("")
+      return
+    }
+    try {
+      contentResolver.takePersistableUriPermission(
+        uri,
+        Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+      )
+    } catch (_: SecurityException) {
+      // Si el proveedor no permite permiso persistente, igual sirve esta sesión.
+    }
+    pushPickedTree(uri.toString())
+  }
+
+  /**
+   * Copia el archivo a la carpeta elegida con SAF y devuelve su `content://`.
+   *
+   * Sustituye a `MediaStore` cuando el usuario eligió una carpeta: así el archivo
+   * aparece donde él quiere (Descargas, una SD, Drive…) y no solo en la galería.
+   */
+  @Suppress("unused")
+  fun publishToTree(treeUri: String, path: String, mimeType: String): String? {
+    return try {
+      val tree = android.net.Uri.parse(treeUri)
+      val parent = android.provider.DocumentsContract.buildDocumentUriUsingTree(
+        tree,
+        android.provider.DocumentsContract.getTreeDocumentId(tree),
+      )
+      val name = java.io.File(path).name
+      val destino = android.provider.DocumentsContract
+        .createDocument(contentResolver, parent, mimeType, name)
+        ?: return null
+      java.io.File(path).inputStream().use { input ->
+        val salida = contentResolver.openOutputStream(destino) ?: return null
+        salida.use { output -> input.copyTo(output) }
+      }
+      // La copia privada ya no hace falta: el archivo vive en la carpeta elegida.
+      java.io.File(path).delete()
+      destino.toString()
+    } catch (_: Exception) {
+      null
+    }
+  }
+
   private fun pickInto(folder: String, mimes: Array<String>) {
     pendingPick = PickRequest(folder, mimes)
     filePicker.launch(mimes)
@@ -268,4 +330,5 @@ class MainActivity : TauriActivity() {
   private external fun pushNativeLibraryDir(dir: String)
   private external fun pushPickedWallpaper(path: String)
   private external fun pushPickedCookies(path: String)
+  private external fun pushPickedTree(uri: String)
 }

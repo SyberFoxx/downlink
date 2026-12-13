@@ -227,6 +227,25 @@ fn read_text_file(path: String) -> Result<String, String> {
     lote::read_bounded(std::path::Path::new(&path))
 }
 
+/// Abre el selector de carpeta del sistema (SAF) y devuelve el árbol elegido.
+///
+/// Tiene que ser `async`: esperar al usuario bloquea, y un comando síncrono corre
+/// en el hilo principal, que es justo el que necesita atender el selector (antes
+/// provocaba un ANR).
+#[tauri::command]
+async fn pick_download_tree() -> Result<Option<String>, String> {
+    #[cfg(target_os = "android")]
+    {
+        tauri::async_runtime::spawn_blocking(crate::media_store::pick_tree)
+            .await
+            .map_err(|e| format!("No se pudo abrir el selector de carpetas: {e}"))
+    }
+    #[cfg(not(target_os = "android"))]
+    {
+        Err("Elegir carpeta del sistema solo está disponible en Android.".to_string())
+    }
+}
+
 /// Informe de diagnóstico listo para copiar: versiones, sistema, ajustes y las
 /// últimas líneas de `stderr` de yt-dlp. No incluye el proxy (puede llevar
 /// credenciales).
@@ -714,6 +733,7 @@ pub fn run() {
             log_file_path,
             diagnostic_report,
             read_text_file,
+            pick_download_tree,
             remove_history,
             clear_history,
             get_settings,

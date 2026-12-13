@@ -142,6 +142,8 @@ export interface Settings {
   filenameTemplate: string | null;
   /** Baja solo lo que no esté en `.downlink-archive` del destino. */
   downloadArchive: boolean;
+  /** Carpeta SAF (Android) donde copiar lo descargado; null = galería. */
+  androidTreeUri: string | null;
   /** Busca y aplica actualizaciones de yt-dlp al arrancar. */
   autoUpdateYtdlp: boolean;
   /** Descarga ffmpeg al arrancar si no hay ninguno disponible. */

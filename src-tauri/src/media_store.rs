@@ -100,6 +100,8 @@ pub fn open(path_or_uri: &str) -> bool {
 static WALLPAPER_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> = std::sync::Mutex::new(None);
 #[cfg(target_os = "android")]
 static COOKIES_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> = std::sync::Mutex::new(None);
+#[cfg(target_os = "android")]
+static TREE_PICK: std::sync::Mutex<Option<mpsc::Sender<String>>> = std::sync::Mutex::new(None);
 
 /// Abre el selector de imágenes del sistema y espera a que el usuario elija.
 ///
@@ -118,6 +120,24 @@ pub fn pick_wallpaper() -> Option<String> {
 #[cfg(target_os = "android")]
 pub fn pick_cookies_file() -> Option<String> {
     pick_into(&COOKIES_PICK, "pickCookiesFile")
+}
+
+/// Abre el selector de carpeta del sistema (SAF) y espera a que el usuario elija.
+///
+/// Devuelve el `content://` del árbol con permiso persistente, o `None` si se
+/// canceló. El archivo terminado se copia ahí con `publish_to_tree`.
+#[cfg(target_os = "android")]
+pub fn pick_tree() -> Option<String> {
+    pick_into(&TREE_PICK, "pickDownloadTree")
+}
+
+/// Copia el archivo a la carpeta que el usuario eligió con SAF.
+///
+/// Devuelve el `content://` del documento creado, o `None` si falló (permiso
+/// caducado, sin espacio…). Esa carpeta sustituye a la galería para esa descarga.
+#[cfg(target_os = "android")]
+pub fn publish_to_tree(tree_uri: &str, path: &str) -> Option<String> {
+    call_string_method3("publishToTree", tree_uri, path, mime_type_for(path))
 }
 
 /// Lanza `method` en la actividad y espera el resultado por `slot`.
@@ -159,6 +179,17 @@ pub extern "system" fn Java_com_ramses_downlink_MainActivity_pushPickedWallpaper
     path: JString<'_>,
 ) {
     deliver_pick(&mut env, &path, &WALLPAPER_PICK);
+}
+
+/// Entrega a Rust el resultado del selector de carpeta (cadena vacía = canceló).
+#[cfg(target_os = "android")]
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_com_ramses_downlink_MainActivity_pushPickedTree(
+    mut env: jni::JNIEnv<'_>,
+    _this: JObject<'_>,
+    path: JString<'_>,
+) {
+    deliver_pick(&mut env, &path, &TREE_PICK);
 }
 
 /// Entrega a Rust el resultado del selector de cookies (cadena vacía = canceló).
@@ -268,6 +299,54 @@ fn call_string_method(method: &str, first: &str, second: &str) -> Option<String>
                     text.to_str().ok().map(str::to_string)
                 })();
                 // Si el receptor ya no escucha, el envío falla y no pasa nada.
+                let _ = tx.send(result);
+            });
+        })
+        .ok()?;
+
+    rx.recv_timeout(JNI_TIMEOUT).ok().flatten()
+}
+
+/// Como [`call_string_method`], pero con tres cadenas (publicar en un árbol SAF).
+#[cfg(target_os = "android")]
+fn call_string_method3(method: &str, first: &str, second: &str, third: &str) -> Option<String> {
+    let app = APP_HANDLE.get()?;
+    let window = app.get_webview_window("main")?;
+    let (tx, rx) = mpsc::channel::<Option<String>>();
+
+    let method = method.to_string();
+    let first = first.to_string();
+    let second = second.to_string();
+    let third = third.to_string();
+
+    window
+        .with_webview(move |webview| {
+            let jni = webview.jni_handle();
+            jni.exec(move |env, activity, _webview| {
+                let result = (|| -> Option<String> {
+                    let first = env.new_string(&first).ok()?;
+                    let second = env.new_string(&second).ok()?;
+                    let third = env.new_string(&third).ok()?;
+                    let value = env
+                        .call_method(
+                            activity,
+                            &method,
+                            "(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;",
+                            &[
+                                JValue::Object(&JObject::from(first)),
+                                JValue::Object(&JObject::from(second)),
+                                JValue::Object(&JObject::from(third)),
+                            ],
+                        )
+                        .ok()?;
+                    let value = value.l().ok()?;
+                    if value.is_null() {
+                        return None;
+                    }
+                    let text: JString = value.into();
+                    let text = env.get_string(&text).ok()?;
+                    text.to_str().ok().map(str::to_string)
+                })();
                 let _ = tx.send(result);
             });
         })

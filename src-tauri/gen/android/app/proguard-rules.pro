@@ -35,6 +35,8 @@
   public java.lang.String openDownloaded(java.lang.String);
   public void pickWallpaper();
   public void pickCookiesFile();
+  public void pickDownloadTree();
+  public java.lang.String publishToTree(java.lang.String, java.lang.String, java.lang.String);
   public void startDownloadService(java.lang.String);
   public void updateDownloadService(java.lang.String, int);
   public void stopDownloadService();

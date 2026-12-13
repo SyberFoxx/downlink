@@ -206,6 +206,10 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 - **Limpiar completadas**: la UI oculta las terminadas al instante y deja 6 s con
   «Deshacer»; solo entonces llama a `clear_finished`. Si el usuario cambia de
   vista en esos 6 s, el borrado sigue adelante.
+- **Selección múltiple y prioridad**: «Seleccionar» marca filas para reintentar o
+  quitar en lote; «Reintentar fallidos» recorre los `error`/`cancelled`.
+  `prioritizeOrder` (en `queue-order.ts`, con tests) manda un pendiente al
+  principio y el botón de fila solo aparece si hay otro pendiente delante.
 - **Persistencia** (`Settings.persist_queue`, activa por defecto): `queue_store.rs`
   escribe `queue.json` (en `app_config_dir()`) tras cada cambio de cola, con los
   trabajos no terminados y `next_id`. Al arrancar, `Queue::restore()` los
@@ -466,6 +470,11 @@ no lo regeneres a la ligera). Piezas clave:
   lee `EXTRA_TEXT` como `ArrayList<String>`, como `String[]` o desde `ClipData`,
   y `dataString` para `VIEW`; el resto (varios enlaces, análisis) lo resuelve el
   frontend con `handleShared`/`extractUrls`.
+- **Carpeta del sistema (SAF)**: «Elegir carpeta del sistema» guarda un árbol
+  `content://` con permiso persistente (`Settings.android_tree_uri`). Si existe,
+  `publish_if_android` copia ahí con `publishToTree` (DocumentsContract) y borra
+  la copia privada; si no, sigue yendo a `MediaStore`. Encontrarás los métodos
+  nuevos en `proguard-rules.pro` por la misma razón que siempre: R8 los borraría.
 - **Al terminar, los archivos se copian a la galería** (`/sdcard/Movies/Downlink/` en
   vídeo, `Music` en audio) y se pueden abrir con el visor del sistema.
 

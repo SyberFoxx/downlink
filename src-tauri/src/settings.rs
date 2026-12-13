@@ -186,6 +186,9 @@ pub struct Settings {
     /// Baja solo lo que no esté en `.downlink-archive` del destino.
     #[serde(default)]
     pub download_archive: bool,
+    /// Carpeta elegida con SAF (Android) para copiar ahí lo descargado.
+    #[serde(default)]
+    pub android_tree_uri: Option<String>,
     /// Busca y aplica actualizaciones de yt-dlp al arrancar.
     #[serde(default = "default_true")]
     pub auto_update_ytdlp: bool,
@@ -234,6 +237,7 @@ impl Default for Settings {
             proxy: None,
             filename_template: None,
             download_archive: false,
+            android_tree_uri: None,
             auto_update_ytdlp: true,
             auto_download_ffmpeg: true,
             auto_download_js_runtime: true,
@@ -753,5 +757,6 @@ mod tests {
         assert_eq!(settings.proxy, None);
         assert_eq!(settings.filename_template, None);
         assert!(!settings.download_archive);
+        assert_eq!(settings.android_tree_uri, None);
     }
 }

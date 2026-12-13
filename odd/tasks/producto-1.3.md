@@ -39,9 +39,9 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — HECHO
 - T7 — S7 — Menú nativo y los tres atajos — HECHO
 - T8 — S8 — Importar lote desde `.txt` y pegar varias URLs — HECHO
-- T9 — S9 — Multi-selección, reintentar todos y prioridad en la cola — PENDIENTE
-- T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — PENDIENTE
-- T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — PENDIENTE
+- T9 — S9 — Multi-selección, reintentar los fallidos y prioridad en la cola — HECHO
+- T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — HECHO
+- T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — HECHO
 - T12 — S12 — Adelgazar el APK y medir el tamaño antes/después — PENDIENTE
 - T13 — S13 — Deshacer en vaciar historial y limpiar cola — HECHO
 
@@ -96,3 +96,19 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
   comando `read_text_file` (tope 1 MB, solo UTF-8). Verificado de punta a punta:
   un archivo con dos URLs, una repetida y una línea de texto encoló exactamente
   dos trabajos con el título del sondeo.
+
+- **L12** T10 implementada y probada en el A53 con Android 16: «Elegir carpeta
+  del sistema…» abre el SAF, se eligió `Download/Downlink`, el permiso quedó
+  persistente y la descarga siguiente apareció en
+  `/sdcard/Download/Downlink/sample-5s [sample-5s].mp4`. La copia privada se
+  borra. También se corrigió el texto de la fila: con carpeta SAF dice «Guardado
+  en la carpeta elegida», no «galería».
+- **L13** T9 implementada y probada en el dispositivo: «Seleccionar» muestra
+  casillas, «Quitar» sacó un trabajo de la cola y «Reintentar fallidos» reencoló
+  un trabajo cancelado. La prioridad por fila quedó como `prioritizeOrder` en
+  `queue-order.ts` con tests (mover al principio conservando el resto); el botón
+  solo se muestra cuando hay otro pendiente delante. No se logró un estado
+  estable con dos en cola desde el envío externo para pulsarlo en pantalla.
+- **L14** T11 resuelta quitando `android.software.leanback` y
+  `LEANBACK_LAUNCHER` del manifest: la app no tenía D-pad y prometer TV solo
+  confundía. El APK de la prueba se compiló y se instaló con el manifest nuevo.
