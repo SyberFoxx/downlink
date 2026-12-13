@@ -93,6 +93,14 @@ describe("displayPath", () => {
     );
   });
 
+  it("distingue una carpeta SAF de la galería", () => {
+    expect(
+      displayPath(
+        "content://com.android.externalstorage.documents/tree/primary%3ADownload/document/primary%3ADownload%2Fx.mp4",
+      ),
+    ).toBe("Guardado en la carpeta elegida");
+  });
+
   it("en el escritorio deja la ruta real", () => {
     expect(displayPath("/home/ramses/Descargas/video.mp4")).toBe(
       "/home/ramses/Descargas/video.mp4",

@@ -86,6 +86,8 @@ export async function revealOrOpen(
  */
 export function displayPath(path: string): string {
   if (!path.startsWith("content://")) return path;
+  // La carpeta elegida con SAF también es un `content://`, pero no es la galería.
+  if (path.includes("/tree/")) return "Guardado en la carpeta elegida";
   return "Guardado en la galería del dispositivo";
 }
 
