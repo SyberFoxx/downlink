@@ -19,7 +19,7 @@ descubra e instale sin pelearse con el sistema.
 
 - T1 — S1 — Publicar winget y Scoop y automatizar su actualización — PENDIENTE
 - T2 — S2 — AUR y Flathub desde el código con sus manifiestos — PENDIENTE
-- T3 — S3 — ZIP portable de Windows en cada release — PENDIENTE
+- T3 — S3 — ZIP portable de Windows en cada release — HECHO
 - T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
 - T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — HECHO
 - T6 — S6 — Notas de release desde `CHANGELOG.md` — HECHO
@@ -51,3 +51,9 @@ descubra e instale sin pelearse con el sistema.
   `--generate-notes` si la versión no tiene sección. Probado con `1.0.1` (sale
   solo su bloque, sin la siguiente versión), con `9.9.9` (error 1) y sin
   argumento (error 2).
+
+- **L7** T3 implementada: el job de Windows copia el binario y `LICENSE` a
+  `bundle/portable` antes de firmar (así `signtool` los firma), crea
+  `Downlink_<versión>_x64-portable.zip` y lo sube con los instaladores. Se
+  verificó descargando el artefacto del workflow: el ZIP existe y contiene
+  `Downlink.exe` y `LICENSE.txt`.

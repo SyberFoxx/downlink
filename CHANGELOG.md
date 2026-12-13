@@ -8,6 +8,9 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Partir por capítulos**: casilla en las opciones (`--split-chapters`); yt-dlp deja un archivo por capítulo con su número y título, en audio y vídeo
+- **Burbuja al copiar un enlace** (escritorio): al copiar una URL aparece una burbuja con «Descargar» o «Ahora no». Nada se descarga sin confirmar y no molesta con el mismo enlace dos veces
+- **ZIP portable de Windows**: cada release incluye `Downlink_<versión>_x64-portable.zip` con el binario suelto y la licencia, para quien no puede (o no quiere) ejecutar un instalador
 - **Android: elegir la carpeta de destino con SAF**: «Elegir carpeta del sistema…» en Ajustes guarda el permiso persistente y copia ahí lo descargado (por ejemplo `Download/Downlink`), en vez de la galería. La fila lo dice: «Guardado en la carpeta elegida»
 - **Cola: multiselección y «Reintentar fallidos»**: «Seleccionar» muestra casillas para reintentar o quitar varios de una vez; el botón del encabezado reencola todos los fallidos; cada pendiente tiene «Subir al principio» además del arrastre
 - **Android: exclusión de la optimización de batería**: al primer arranque, con una explicación, la app ofrece excluirse de Doze para que una descarga larga no se corte con la pantalla apagada. Se pregunta una sola vez

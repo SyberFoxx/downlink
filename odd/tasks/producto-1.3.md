@@ -32,8 +32,8 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 ## Tasks
 
 - T1 — S1 — Extraer los textos de Rust a códigos y montar el mapa ES/EN con selector — PENDIENTE
-- T2 — S2 — Vigilancia del portapapeles en escritorio con burbuja de confirmación — PENDIENTE
-- T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — PENDIENTE
+- T2 — S2 — Vigilancia del portapapeles en escritorio con burbuja de confirmación — HECHO
+- T3 — S3 — `--split-chapters` con nombres por capítulo y prueba con un álbum — HECHO
 - T4 — S4 — `--download-archive` por destino y su archivo de estado — HECHO
 - T5 — S5 — Plantilla de nombre configurable con vista previa — HECHO
 - T6 — S6 — `--limit-rate` y `--proxy` en Ajustes con validación — HECHO
@@ -112,3 +112,14 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - **L14** T11 resuelta quitando `android.software.leanback` y
   `LEANBACK_LAUNCHER` del manifest: la app no tenía D-pad y prometer TV solo
   confundía. El APK de la prueba se compiló y se instaló con el manifest nuevo.
+
+- **L15** T3 implementada con la casilla «Partir por capítulos». La verificación
+  real reveló que poner `%(section_*)` en la plantilla de la descarga principal
+  genera un archivo «NA - NA» que yt-dlp no usa: los capítulos los nombra él
+  (`Prueba capitulos - 001 Uno [test123].mp4`). Probado con un vídeo local de
+  30 s con tres capítulos servido por HTTP: salieron los tres cortes.
+- **L16** T2 implementada: `ClipboardBubble` sondea el portapapeles cada 1,3 s
+  (solo escritorio, permiso de lectura) y propone el enlace nuevo con
+  «Descargar»/«Ahora no»; la decisión está en `clipboard.ts` con tests. Probado
+  en Linux/Wayland: `wl-copy` con una URL hizo aparecer la burbuja (lee el
+  portapapeles en segundo plano). El botón usa el análisis de siempre.
