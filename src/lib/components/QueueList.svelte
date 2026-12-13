@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { QueueJob } from "$lib/types";
   import DownloadRow from "$lib/components/DownloadRow.svelte";
+  import { prioritizeOrder } from "$lib/queue-order";
 
   interface Props {
     jobs: QueueJob[];
@@ -101,8 +102,8 @@
   /** Manda un pendiente al principio de la cola (prioridad por fila). */
   function prioritize(id: number) {
     const order = queuedIds();
-    if (order[0] === id) return;
-    onReorder([id, ...order.filter((other) => other !== id)]);
+    const siguiente = prioritizeOrder(order, id);
+    if (siguiente !== order) onReorder(siguiente);
   }
 
   // Un trabajo que desaparece no puede seguir seleccionado.
