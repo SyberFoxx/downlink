@@ -8,6 +8,8 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Android: elegir la carpeta de destino con SAF**: «Elegir carpeta del sistema…» en Ajustes guarda el permiso persistente y copia ahí lo descargado (por ejemplo `Download/Downlink`), en vez de la galería. La fila lo dice: «Guardado en la carpeta elegida»
+- **Cola: multiselección y «Reintentar fallidos»**: «Seleccionar» muestra casillas para reintentar o quitar varios de una vez; el botón del encabezado reencola todos los fallidos; cada pendiente tiene «Subir al principio» además del arrastre
 - **Android: exclusión de la optimización de batería**: al primer arranque, con una explicación, la app ofrece excluirse de Doze para que una descarga larga no se corte con la pantalla apagada. Se pregunta una sola vez
 - **Android: compartir varios enlaces y «Abrir con Downlink»**: el menú de compartir acepta una lista de enlaces y un enlace del navegador se puede abrir directamente con la app
 - **Informe de diagnóstico**: «Copiar informe» en Ajustes copia al portapapeles las versiones de los motores, el sistema, los ajustes activos y las últimas 200 líneas de yt-dlp, sin el proxy ni las cookies. Es lo que hay que pegar al pedir ayuda
@@ -23,6 +25,9 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **`scripts/bump.sh`**: sube la versión en los cinco sitios donde vive y falla si alguno se queda atrás. Antes había que tocar `package.json`, `package-lock.json` (dos veces), `tauri.conf.json` y `Cargo.toml` a mano
 - **La cola reintenta sola los fallos pasajeros**: cuando un fallo es de red (cortes, tiempos agotados) o una respuesta 403/429/5xx, el trabajo vuelve a intentarse a los 2 s y a los 8 s reanudando el `.part`, y la fila dice cuánto falta para el siguiente intento. Un 404 o un vídeo privado siguen fallando de inmediato, sin esperas inútiles
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
+
+### Changed
+- **Android ya no se anuncia para Android TV**: se quitaron `leanback` y el lanzador de TV del manifest. La app no tenía navegación con D-pad; prometerla solo servía para que la instalaran y no pudieran usarla
 
 ### Fixed
 - **Los enlaces directos (un MP4 suelto) ya se descargan**: el selector pedía una resolución que el archivo no declara y fallaba con «Requested format is not available». Ahora cae en el mejor formato disponible
