@@ -473,7 +473,11 @@ La interfaz **no usa colores de Tailwind directamente**: usa *tokens* semántico
 ### Android (Kotlin + JNI)
 
 El proyecto nativo vive en `src-tauri/gen/android/` (se crea con `tauri android init`,
-no lo regeneres a la ligera). Piezas clave:
+no lo regeneres a la ligera). El APK se construye con `--target aarch64`: sin eso
+Tauri compila las cuatro ABI y empaqueta librerías que no se pueden usar. Los
+motores de `scripts/android-engine.sh` se empaquetan en `jniLibs/arm64-v8a`; al
+stdlib de Python se le quitan herramientas de desarrollo y tests y se comprime
+con `zip -9 -X`. Piezas clave:
 
 - **`MainActivity.kt`**: métodos `@Keep` que Rust llama por JNI (`with_webview(...)
   .jni_handle().exec(...)`, siempre en el hilo del webview). Hace de puente para

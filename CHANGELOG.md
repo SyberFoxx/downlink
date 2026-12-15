@@ -31,6 +31,7 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 - **Sitio del proyecto** en <https://syberfoxx.github.io/downlink/>: página estática en `site/` con la ventana de la app maquetada en HTML, la cola de descargas en movimiento, los diez temas aplicándose en vivo los comandos de instalación de cada sistema y un fondo animado a pantalla completa (un campo de corriente en canvas) que sigue a los diez temas y se retira al entrar en el documento. Se publica con `.github/workflows/pages.yml`, sin tocar el build de Tauri
 
 ### Changed
+- **Android: APK más liviano**: el job compila solo `arm64` (antes metía librerías de otras tres ABI que no se usan) y el stdlib de Python viaja sin `test`, `unittest`, `pydoc`, `doctest`, `pdb`, `turtle` ni `_pyrepl`, con `zip -9`. El APK bajó de 61,1 MB a 50,3 MB (-17,7 %) y lo descomprimido de 113,1 MB a 90,0 MB
 - **Android ya no se anuncia para Android TV**: se quitaron `leanback` y el lanzador de TV del manifest. La app no tenía navegación con D-pad; prometerla solo servía para que la instalaran y no pudieran usarla
 
 ### Fixed
