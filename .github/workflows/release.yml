@@ -215,7 +215,9 @@ jobs:
       - name: Compilar el APK
         env:
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
-        run: npm run tauri android build -- --apk
+        # Solo arm64: sin `--target`, Tauri compila las cuatro ABI y el APK
+        # universal mete ~22 MB de librerías que el teléfono no puede usar.
+        run: npm run tauri android build -- --apk --target aarch64
 
       - name: Comprobar que el APK esté firmado
         id: firma_apk
