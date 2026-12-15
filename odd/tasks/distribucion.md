@@ -20,7 +20,7 @@ descubra e instale sin pelearse con el sistema.
 - T1 — S1 — Publicar winget y Scoop y automatizar su actualización — HECHO
 - T2 — S2 — AUR y Flathub desde el código con sus manifiestos — HECHO
 - T3 — S3 — ZIP portable de Windows en cada release — HECHO
-- T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
+- T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — HECHO
 - T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — HECHO
 - T6 — S6 — Notas de release desde `CHANGELOG.md` — HECHO
 
@@ -89,3 +89,10 @@ descubra e instale sin pelearse con el sistema.
   `--share=network` y `--filesystem=xdg-download` a `finish-args`. El job
   `release` regenera los sources con los locks de cada versión y actualiza el
   tag del manifiesto; el envío a Flathub es un PR manual a `flathub/flathub`.
+
+- **L11** T4 implementada: el job `release` importa `GPG_PRIVATE_KEY` en un
+  `GNUPGHOME` temporal, firma `SHA256SUMS.txt` con la clave
+  `12B7185EDAE26EAB2E8836B85D3CEB3BBDC0DAB2` y sube `SHA256SUMS.txt.asc` junto
+  a las sumas. La clave pública quedó en `docs/downlink-gpg-key.asc` y el
+  secreto se cargó en el repo. Probado en un `GNUPGHOME` temporal con la clave
+  real (importar, firmar y `gpg --verify`).

@@ -71,7 +71,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXkgNjcxOTE1RUVDRjU0M0ZBMgpSV1NpUDFUUDdoVVpaeElYMzR4a3ZQL2dvcTBTNmdBVmticlkxTTJyMzF6czlzVjVtRzJiVzZhcAo=",
       "endpoints": [
         "https://github.com/SyberFoxx/downlink/releases/latest/download/latest.json"
       ],

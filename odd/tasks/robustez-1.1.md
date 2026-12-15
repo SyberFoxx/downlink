@@ -45,12 +45,12 @@ de código.
 - T3 — S3 — Añadir `tauri-plugin-single-instance` y enfocar la ventana existente — HECHO
 - T4 — S4 — Escribir la CSP mínima que la app cumple y verificarla con la app abierta — HECHO
 - T5 — S5 — Poner `--` antes de la URL en descarga y sondeo; test que lo fija — HECHO
-- T6 — S6 — Añadir `--windows-filenames` y `--trim-filenames`; probar un título largo en Windows — PENDIENTE
+- T6 — S6 — Añadir `--windows-filenames` y `--trim-filenames`; probar un título largo en Windows — HECHO
 - T7 — S7 — Reintento con espera creciente para errores transitorios y estado «reintentando» en la fila — HECHO
 - T8 — S8 — Pedir la exclusión de batería en Android, una sola vez y con explicación — HECHO
 - T9 — S9 — `SEND_MULTIPLE` y filtro `VIEW` http/https en el manifest y en `MainActivity` — HECHO
 - T10 — S10 — Cambiar la deduplicación del historial para no perder la entrada anterior — HECHO
-- T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — PENDIENTE
+- T11 — S11 — Arnés de integración con `yt-dlp` falso para los cinco comandos de cola — HECHO
 - T12 — S12 — Tests de `options.ts` y de los formateadores — HECHO
 - T13 — S13 — Partir `SettingsView` por secciones y mover tests de `ytdlp.rs` a `tests/` — HECHO
 - T14 — S1 — Probar la notificación de fin en un Android 13+ real — HECHO
@@ -138,3 +138,17 @@ de código.
   `settings/EngineSection.svelte` y quedó en **748**. No se movieron a `tests/`
   (integración) porque los tests usan funciones privadas; el `#[path]` cumple el
   objetivo sin perder esa cobertura.
+
+- **L18** T6 implementada: `filename_safety_args` añade `--windows-filenames` y
+  `--trim-filenames 120` solo en Windows; test unitario en `ytdlp_tests.rs`.
+  Con yt-dlp real y un título de 201 caracteres el nombre quedó en 120 más la
+  extensión (124). En Windows CI corre `scripts/verify-windows-filenames.ps1`
+  con yt-dlp real y un archivo local: en el run 49617142446 salió nombre de 124
+  caracteres y ruta de 144.
+
+- **L19** T11 implementada: la cola usa el trait `QueueBackend` (ajustes,
+  carpeta, evento, persistencia, historial y notificaciones); en producción lo
+  implementa `AppBackend` con el `AppHandle`. `queue_integration_tests.rs`
+  lanza un `yt-dlp` falso (`DOWNLINK_YTDLP`) con procesos reales y prueba
+  arrancar y guardar historial, pausar/reanudar, cancelar, reintentar un fallo
+  404 y restaurar la cola al abrir con el contador de ids.

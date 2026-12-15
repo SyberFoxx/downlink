@@ -96,6 +96,7 @@ downlink/
 ├── docs/
 │   ├── android-v1.md            # Plan y estado del port a Android + ideas post-v1
 │   ├── publicar.md              # Checklist de release y distribución
+│   ├── downlink-gpg-key.asc     # Clave pública que firma SHA256SUMS.txt
 │   └── banner.png               # Portada del README (la genera site/banner.sh)
 └── .github/workflows/
     ├── ci.yml                   # CI: frontend + Rust (ubuntu + windows)
@@ -202,6 +203,14 @@ Regla de oro: **el frontend nunca habla con yt-dlp/ffmpeg directamente**. Todo p
 | `tray_available` | — | `bool` (si la bandeja del sistema está disponible) |
 
 ### La cola (`queue.rs`)
+
+La cola habla con la app a través del trait `QueueBackend` (ajustes, carpeta de
+descarga, evento, persistencia, historial y notificaciones). En producción lo
+implementa `AppBackend` con el `AppHandle`; las pruebas de integración
+(`queue_integration_tests.rs`, solo Unix) usan un backend falso y un `yt-dlp`
+de mentira que emite las mismas líneas (`__DL__`, `__PLAN__`, `__FILE__`) para
+probar arrancar, pausar, cancelar, reintentar y restaurar. Ese script se elige
+con `DOWNLINK_YTDLP`.
 
 `Queue` es el estado gestionado por Tauri. Cada trabajo recorre
 `queued → downloading → processing → done | error`, más `paused`, `retrying`
@@ -366,6 +375,10 @@ vista recupera las entradas y avisa.
 
 ### Esquema de argumentos
 
+En Windows `build_download_args` añade `--windows-filenames` y
+`--trim-filenames 120` (límite de ruta de 260 caracteres); `ci.yml` lo prueba de
+verdad con un yt-dlp y un título largo (`scripts/verify-windows-filenames.ps1`).
+
 `ytdlp.rs::build_args` es la única fuente de argumentos. Añadir una opción
 significa: campo en `DownloadOptions` (Rust + `types.ts`), su uso en
 `build_args`, su control en `OptionsPanel.svelte` y su resumen en `options.ts`.
@@ -416,10 +429,12 @@ la versión nueva contra el `latest.json` de la última release de GitHub
 `install_app_update` descarga, el plugin verifica la firma minisign, instala y
 `app.restart()` reinicia; emite el progreso por el evento `app-update`. La
 interfaz solo muestra «Actualizar ahora» si `app_update_auto` dice que
-`plugins.updater.pubkey` tiene clave pública; sin ella queda el enlace a la
-release. El `pubkey` y el `latest.json` firmado los publica la tarea T2 de
-`odd/tasks/actualizacion-1.2.md`. En Linux el updater instala sobre el AppImage
-(no sobre `.deb`/`.rpm`); en Windows usa el instalador NSIS/MSI en modo pasivo.
+`plugins.updater.pubkey` tiene clave pública; el `pubkey` (minisign del
+usuario) vive en `tauri.conf.json`. El job `release` firma el AppImage y el
+instalador NSIS con `scripts/latest-json.py` y publica `latest.json` firmado;
+la clave privada está en el secreto `MINISIGN_KEY`. En Linux el updater instala
+sobre el AppImage (no sobre `.deb`/`.rpm`); en Windows usa el instalador NSIS en
+modo pasivo.
 
 ### Auto-update de yt-dlp (`updater.rs`)
 
@@ -721,7 +736,10 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   detecta por el nombre (`…-unsigned.apk`) y **no sube el artefacto**: un APK
   sin firma no se puede instalar.
 - Job **release** (solo con tag, `permissions: contents: write`, `needs:
-  [bundle, android]`): junta los artefactos con `download-artifact` y crea la
+  [bundle, android]`): junta los artefactos con `download-artifact`, genera
+  `latest.json` firmado con minisign (`scripts/latest-json.py`, secreto
+  `MINISIGN_KEY`) y `SHA256SUMS.txt.asc` firmado con GPG (secreto
+  `GPG_PRIVATE_KEY`; clave pública en `docs/downlink-gpg-key.asc`) y crea la
   release subiendo los ficheros (`gh release create <tag> "${assets[@]}"`, con
   los nombres sacados de `find dist -type f`; o `gh release upload --clobber` si
   la release ya existe). Las notas salen de `scripts/release-notes.sh <versión>`

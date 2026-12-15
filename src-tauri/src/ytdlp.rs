@@ -165,6 +165,25 @@ fn common_args(settings: &Settings, url: &str) -> Vec<String> {
     args
 }
 
+/// Tope del nombre base del archivo en Windows: con la carpeta y la extensión,
+/// la ruta completa no llega al máximo histórico de 260 caracteres (`MAX_PATH`).
+const WINDOWS_TRIM_FILENAMES: usize = 120;
+
+/// Argumentos que evitan nombres inválidos o demasiado largos en Windows.
+///
+/// En otros sistemas no se añaden: `--windows-filenames` cambiaría de más los
+/// nombres de un usuario de Linux y macOS.
+fn filename_safety_args(windows: bool) -> Vec<String> {
+    if !windows {
+        return Vec::new();
+    }
+    vec![
+        "--windows-filenames".into(),
+        "--trim-filenames".into(),
+        WINDOWS_TRIM_FILENAMES.to_string(),
+    ]
+}
+
 /// Texto de un ajuste opcional, sin espacios y descartando el vacío.
 fn limpio(value: Option<&str>) -> Option<&str> {
     value.map(str::trim).filter(|texto| !texto.is_empty())
@@ -460,6 +479,7 @@ pub fn build_download_args(
         "--output".into(),
         crate::settings::filename_template(settings).to_string(),
     ]);
+    args.extend(filename_safety_args(cfg!(windows)));
 
     if options.split_chapters {
         args.push("--split-chapters".into());

@@ -8,6 +8,10 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Actualización automática verificada de verdad**: cada release firma el AppImage y el instalador NSIS con minisign y publica `latest.json`, y la app lo usa para descargar, verificar e instalar la versión nueva
+- **`SHA256SUMS.txt.asc` firmado con GPG**: el release firma las sumas y la clave pública está en `docs/downlink-gpg-key.asc`
+- **Nombres seguros en Windows**: `--windows-filenames` y `--trim-filenames 120` evitan que un título largo pase el límite de ruta de 260 caracteres; probado en CI con yt-dlp real y un título largo
+- **Pruebas de integración de la cola**: un `yt-dlp` falso ejercita arrancar, pausar, cancelar, reintentar y restaurar la cola sin red ni motor instalado
 - **Scoop**: `scoop bucket add downlink https://github.com/SyberFoxx/downlink` y `scoop install downlink`; el manifiesto se actualiza en cada release y lee el hash de `SHA256SUMS.txt`
 - **winget**: manifiestos en `packaging/winget/` con el instalador NSIS y su SHA-256; el release abre el PR de actualización si está `WINGET_TOKEN`
 - **AUR y Flathub desde el código**: `packaging/aur/PKGBUILD` (compila con `cargo build --release`) y manifiesto Flatpak con `cargo-sources.json`/`node-sources.json` generados; el release actualiza la versión en ambos y publica en AUR si está `AUR_SSH_KEY`

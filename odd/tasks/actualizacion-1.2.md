@@ -23,7 +23,7 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
 ## Tasks
 
 - T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — HECHO
-- T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
+- T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — HECHO
 - T3 — S5 — Log a archivo rotado y su ruta en Ajustes — HECHO
 - T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — HECHO
 - T5 — S6 — `--concurrent-fragments` en Ajustes con medición antes/después — HECHO
@@ -74,3 +74,13 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
   pasó la verificación minisign, sustituyó el AppImage indicado por `APPIMAGE`
   y lanzó el reinicio. Con la publicación real (`latest.json` del release y el
   `pubkey` de la clave del usuario) queda pendiente T2.
+
+- **L10** T2 implementada: `scripts/latest-json.py` firma con minisign el
+  AppImage y el instalador NSIS (`-t version:<v>`) y escribe `latest.json` con
+  las plataformas `linux-x86_64` y `windows-x86_64`; el job `release` lo ejecuta
+  antes de calcular `SHA256SUMS.txt` para que también entre en las sumas. La
+  clave pública de `~/minisign.pub` quedó en `plugins.updater.pubkey` de
+  `tauri.conf.json` y la privada se cargó en el secreto `MINISIGN_KEY`. Probado
+  con los instaladores reales de v1.0.1: `minisign -Vm` verificó las dos firmas
+  y el trusted comment lleva `version:1.0.1`. La release real que publique el
+  `latest.json` será el próximo tag.

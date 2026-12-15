@@ -29,6 +29,23 @@ secretos en el repositorio:
 | `WINDOWS_CERTIFICATE_BASE64` | el `.pfx` del certificado en base64 |
 | `WINDOWS_CERTIFICATE_PASSWORD` | contraseña del `.pfx` |
 
+## Una sola vez: las firmas de actualización y de las sumas
+
+| Secreto | Qué es |
+|---|---|
+| `MINISIGN_KEY` | contenido de la clave privada de minisign (la que coincide con `plugins.updater.pubkey` de `tauri.conf.json`) |
+| `GPG_PRIVATE_KEY` | clave privada GPG exportada en ASCII (`gpg --export-secret-keys --armor <huella>`) |
+
+El job `release` usa `MINISIGN_KEY` para firmar el AppImage y el NSIS y publicar
+`latest.json` (el que lee la actualización automática), y `GPG_PRIVATE_KEY` para
+crear `SHA256SUMS.txt.asc`. La clave pública GPG que hay que importar para
+verificar está en `docs/downlink-gpg-key.asc`:
+
+```bash
+gpg --import docs/downlink-gpg-key.asc
+gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+```
+
 En Linux: `base64 -w0 certificado.pfx`. En Windows:
 `[Convert]::ToBase64String([IO.File]::ReadAllBytes("certificado.pfx"))`.
 

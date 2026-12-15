@@ -1160,3 +1160,29 @@ fn detecta_fases_de_postprocesado() {
     assert_eq!(parse_line("[download] Destination: video.webm"), None);
     assert_eq!(parse_line("[youtube] Extracting URL"), None);
 }
+
+/// En Windows los nombres se sanean y se acotan: un título larguísimo no puede
+/// pasar el límite de ruta (260) y la descarga tiene que completarse igual.
+#[test]
+fn en_windows_usa_nombres_seguros_y_acotados() {
+    assert_eq!(filename_safety_args(false), Vec::<String>::new());
+    assert_eq!(
+        filename_safety_args(true),
+        vec![
+            "--windows-filenames".to_string(),
+            "--trim-filenames".to_string(),
+            "120".to_string()
+        ]
+    );
+    let args = build_download_args(
+        &no_cookies(),
+        "https://vimeo.com/1",
+        &DownloadOptions::default(),
+    );
+    if cfg!(windows) {
+        assert!(args.iter().any(|a| a == "--windows-filenames"));
+        assert!(args.windows(2).any(|w| w == ["--trim-filenames", "120"]));
+    } else {
+        assert!(!args.iter().any(|a| a == "--windows-filenames"));
+    }
+}

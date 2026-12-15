@@ -1,4 +1,7 @@
 use std::collections::HashMap;
+use std::future::Future;
+use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -164,10 +167,92 @@ struct Inner {
     meters: HashMap<u64, ytdlp::ProgressMeter>,
 }
 
+/// Futuro en caja para los métodos asíncronos del backend (el trait tiene que
+/// ser utilizable como `dyn QueueBackend`).
+pub type BoxFuture<'a, T> = Pin<Box<dyn Future<Output = T> + Send + 'a>>;
+
+/// Lo que la cola necesita de la aplicación: ajustes, carpeta de descarga,
+/// evento de la cola, persistencia, historial y notificaciones. En producción lo
+/// implementa [`AppBackend`]; las pruebas de integración usan uno falso con un
+/// directorio temporal y un `yt-dlp` de mentira.
+pub trait QueueBackend: Send + Sync {
+    fn current_settings<'a>(&'a self) -> BoxFuture<'a, Settings>;
+    fn download_dir(&self, settings: &Settings) -> Result<PathBuf, String>;
+    fn emit(&self, jobs: &[JobView]);
+    fn load_queue(&self) -> Option<crate::queue_store::PersistedQueue>;
+    fn save_queue(&self, queue: &crate::queue_store::PersistedQueue) -> Result<(), String>;
+    fn record_history<'a>(&'a self, entry: HistoryEntry) -> BoxFuture<'a, ()>;
+    fn notify_finished(&self, title: &str, success: bool);
+}
+
+/// Implementación real: la ventana, los eventos y los archivos de la app.
+struct AppBackend {
+    app: AppHandle,
+}
+
+impl QueueBackend for AppBackend {
+    fn current_settings<'a>(&'a self) -> BoxFuture<'a, Settings> {
+        let app = self.app.clone();
+        Box::pin(async move { app.state::<SettingsState>().0.lock().await.clone() })
+    }
+
+    fn download_dir(&self, settings: &Settings) -> Result<PathBuf, String> {
+        crate::settings::download_dir(&self.app, settings)
+    }
+
+    fn emit(&self, jobs: &[JobView]) {
+        let _ = self.app.emit(QUEUE_EVENT, jobs);
+        #[cfg(desktop)]
+        crate::tray::sync_tooltip(&self.app, jobs);
+    }
+
+    fn load_queue(&self) -> Option<crate::queue_store::PersistedQueue> {
+        crate::queue_store::load(&self.app)
+    }
+
+    fn save_queue(&self, queue: &crate::queue_store::PersistedQueue) -> Result<(), String> {
+        crate::queue_store::save(&self.app, queue)
+    }
+
+    fn record_history<'a>(&'a self, entry: HistoryEntry) -> BoxFuture<'a, ()> {
+        let app = self.app.clone();
+        Box::pin(async move {
+            if let Some(state) = app.try_state::<HistoryState>() {
+                state.record(&app, entry).await;
+            }
+        })
+    }
+
+    fn notify_finished(&self, title: &str, success: bool) {
+        // En escritorio, si la ventana está delante no hace falta avisar. En
+        // Android la app puede estar en segundo plano sin que `is_focused` lo
+        // diga, así que se avisa siempre: es justo lo que el usuario espera.
+        #[cfg(desktop)]
+        if let Some(window) = self.app.get_webview_window("main")
+            && window.is_focused().unwrap_or(false)
+        {
+            return;
+        }
+        use tauri_plugin_notification::NotificationExt;
+        let heading = if success {
+            "Descarga completada"
+        } else {
+            "La descarga falló"
+        };
+        let _ = self
+            .app
+            .notification()
+            .builder()
+            .title(heading)
+            .body(title)
+            .show();
+    }
+}
+
 /// Gestor de la cola de descargas.
 pub struct Queue {
     inner: Mutex<Inner>,
-    app: AppHandle,
+    backend: Arc<dyn QueueBackend>,
 }
 
 /// Posición del primer trabajo pendiente en la cola (función pura, testeable).
@@ -400,6 +485,10 @@ where
 
 impl Queue {
     pub fn new(app: AppHandle, concurrency: usize) -> Self {
+        Self::with_backend(Arc::new(AppBackend { app }), concurrency)
+    }
+
+    fn with_backend(backend: Arc<dyn QueueBackend>, concurrency: usize) -> Self {
         Self {
             inner: Mutex::new(Inner {
                 jobs: Vec::new(),
@@ -409,7 +498,7 @@ impl Queue {
                 last_emit: None,
                 meters: HashMap::new(),
             }),
-            app,
+            backend,
         }
     }
 
@@ -560,7 +649,7 @@ impl Queue {
 
     /// Arranca pendientes hasta el límite de concurrencia.
     pub async fn pump(self: &Arc<Self>, settings: Settings) {
-        let out_dir = crate::settings::download_dir(&self.app, &settings);
+        let out_dir = self.backend.download_dir(&settings);
         let mut runners: Vec<(u64, ChildStdout, ChildStderr)> = Vec::new();
 
         {
@@ -941,10 +1030,8 @@ impl Queue {
         }
 
         // 3) Guarda la descarga en el historial.
-        if let Some(entry) = completed
-            && let Some(state) = self.app.try_state::<HistoryState>()
-        {
-            state.record(&self.app, entry).await;
+        if let Some(entry) = completed {
+            self.backend.record_history(entry).await;
         }
 
         // 4) Avisa al sistema si la ventana no está delante.
@@ -1002,7 +1089,7 @@ impl Queue {
         if !settings.persist_queue {
             return;
         }
-        let Some(stored) = crate::queue_store::load(&self.app) else {
+        let Some(stored) = self.backend.load_queue() else {
             return;
         };
         let jobs = restorable_jobs(&stored.jobs);
@@ -1057,28 +1144,7 @@ impl Queue {
         if !settings.notify_on_finish {
             return;
         }
-        // En escritorio, si la ventana está delante no hace falta avisar. En
-        // Android la app puede estar en segundo plano sin que `is_focused` lo
-        // diga, así que se avisa siempre: es justo lo que el usuario espera.
-        #[cfg(desktop)]
-        if let Some(window) = self.app.get_webview_window("main")
-            && window.is_focused().unwrap_or(false)
-        {
-            return;
-        }
-        use tauri_plugin_notification::NotificationExt;
-        let heading = if success {
-            "Descarga completada"
-        } else {
-            "La descarga falló"
-        };
-        let _ = self
-            .app
-            .notification()
-            .builder()
-            .title(heading)
-            .body(title)
-            .show();
+        self.backend.notify_finished(&title, success);
     }
 
     /// Guarda en disco los trabajos pendientes (si está activado en Ajustes).
@@ -1094,20 +1160,22 @@ impl Queue {
                 jobs: restorable_jobs(&inner.jobs),
             }
         };
-        let _ = crate::queue_store::save(&self.app, &queue);
+        let _ = self.backend.save_queue(&queue);
     }
 
     async fn current_settings(&self) -> Settings {
-        self.app.state::<SettingsState>().0.lock().await.clone()
+        self.backend.current_settings().await
     }
 
     async fn emit(&self) {
         let jobs = self.inner.lock().await.jobs.clone();
-        let _ = self.app.emit(QUEUE_EVENT, &jobs);
-        #[cfg(desktop)]
-        crate::tray::sync_tooltip(&self.app, &jobs);
+        self.backend.emit(&jobs);
     }
 }
+
+#[cfg(all(test, unix))]
+#[path = "queue_integration_tests.rs"]
+mod integration_tests;
 
 #[cfg(test)]
 mod tests {
