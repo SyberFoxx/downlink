@@ -485,6 +485,35 @@ async fn check_app_update() -> Result<Option<app_update::AppUpdate>, String> {
     app_update::check(env!("CARGO_PKG_VERSION")).await
 }
 
+/// `true` si esta compilación puede descargar e instalar actualizaciones sola:
+/// escritorio con la clave pública del updater configurada.
+#[tauri::command]
+fn app_update_auto(app: tauri::AppHandle) -> bool {
+    #[cfg(desktop)]
+    {
+        app_update::configurada(&app)
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        false
+    }
+}
+
+/// Descarga, verifica la firma e instala la última versión y reinicia la app.
+#[tauri::command]
+async fn install_app_update(app: tauri::AppHandle) -> Result<(), String> {
+    #[cfg(desktop)]
+    {
+        app_update::install(&app).await
+    }
+    #[cfg(not(desktop))]
+    {
+        let _ = app;
+        Err("En Android la app se actualiza desde el APK de la release.".to_string())
+    }
+}
+
 /// Lee la imagen de fondo y la devuelve como `data:` URL lista para CSS.
 #[tauri::command]
 async fn read_wallpaper(path: String) -> Result<String, String> {
@@ -638,6 +667,7 @@ pub fn run() {
                 let _ = window.set_focus();
             }
         }));
+        builder = builder.plugin(tauri_plugin_updater::Builder::new().build());
     }
 
     // El registro va primero: así recoge también lo que digan los demás plugins.
@@ -749,6 +779,8 @@ pub fn run() {
             engine_update_state,
             app_version,
             check_app_update,
+            app_update_auto,
+            install_app_update,
             read_wallpaper,
             read_system_palette,
             default_download_dir,

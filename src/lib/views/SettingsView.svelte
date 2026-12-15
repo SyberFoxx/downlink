@@ -21,7 +21,7 @@
   import { DEFAULT_FILENAME_TEMPLATE, previewTemplate } from "$lib/options";
   import { settings } from "$lib/settings.svelte";
   import { toast } from "$lib/toast.svelte";
-  import { appUpdate, checkForAppUpdate } from "$lib/update.svelte";
+  import { appUpdate, checkForAppUpdate, installUpdate } from "$lib/update.svelte";
   import { extractError, isAndroid } from "$lib/utils";
   import type { BrowserInfo, EngineInfo, ShareAction } from "$lib/types";
 
@@ -585,7 +585,25 @@
 
       <!-- Aviso de versión nueva -->
       <div class="mt-3 border-t border-line/70 pt-3">
-        {#if appUpdate.available}
+        {#if appUpdate.installing}
+          <p class="text-xs text-accent-soft">
+            {#if appUpdate.progress?.phase === "installing"}
+              Instalando la actualización… la app se va a reiniciar
+            {:else if typeof appUpdate.progress?.percent === "number"}
+              Descargando la actualización… {Math.round(appUpdate.progress.percent)} %
+            {:else}
+              Descargando la actualización…
+            {/if}
+          </p>
+          {#if typeof appUpdate.progress?.percent === "number" && appUpdate.progress.phase === "downloading"}
+            <div class="mt-2 h-1 overflow-hidden rounded-full bg-elevated">
+              <div
+                class="h-full rounded-full bg-accent transition-[width] duration-200"
+                style="width: {appUpdate.progress.percent}%"
+              ></div>
+            </div>
+          {/if}
+        {:else if appUpdate.available}
           <p class="text-xs text-accent-soft">
             Hay una versión nueva: <span class="font-medium"
               >v{appUpdate.available.version}</span
@@ -593,6 +611,15 @@
             {#if version}<span class="text-ink-faint">(tenés v{version})</span>{/if}
           </p>
           <div class="mt-2 flex flex-wrap gap-2">
+            {#if appUpdate.auto}
+              <button
+                class="tap rounded-md bg-accent px-3 py-1.5 text-xs font-medium text-accent-ink transition-colors hover:bg-accent-hover disabled:opacity-50"
+                disabled={appUpdate.installing}
+                onclick={() => void installUpdate()}
+              >
+                Actualizar ahora
+              </button>
+            {/if}
             <button
               class="tap rounded-md border border-line px-3 py-1.5 text-xs text-ink-strong transition-colors hover:bg-surface"
               onclick={() =>
@@ -608,6 +635,9 @@
               {appUpdate.checking ? "Buscando…" : "Volver a buscar"}
             </button>
           </div>
+          {#if appUpdate.error}
+            <p class="mt-2 text-[11px] text-danger">{appUpdate.error}</p>
+          {/if}
         {:else}
           <div class="flex flex-wrap items-center gap-2">
             <p class="text-xs text-ink-muted">Actualizaciones</p>

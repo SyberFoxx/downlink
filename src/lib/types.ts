@@ -204,6 +204,17 @@ export interface AppUpdate {
   notes: string;
 }
 
+export type AppUpdatePhase = "downloading" | "installing" | "done" | "error";
+
+/** Progreso de la descarga e instalación de la app (evento `app-update`). */
+export interface AppUpdateProgress {
+  phase: AppUpdatePhase;
+  downloaded: number;
+  total: number | null;
+  percent: number | null;
+  message: string | null;
+}
+
 export type EngineUpdatePhase =
   | "checking"
   | "downloading"

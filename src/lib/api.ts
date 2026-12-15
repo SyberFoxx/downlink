@@ -6,6 +6,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { isAndroid } from "./utils";
 import type {
   AppUpdate,
+  AppUpdateProgress,
   BrowserInfo,
   DownloadOptions,
   EngineInfo,
@@ -193,6 +194,24 @@ export function appVersion(): Promise<string> {
  */
 export function checkAppUpdate(): Promise<AppUpdate | null> {
   return invoke<AppUpdate | null>("check_app_update");
+}
+
+/** `true` si la app puede descargar e instalar actualizaciones por su cuenta. */
+export function appUpdateAuto(): Promise<boolean> {
+  return invoke<boolean>("app_update_auto");
+}
+
+/** Descarga, verifica e instala la última versión; al terminar reinicia la app. */
+export function installAppUpdate(): Promise<void> {
+  return invoke<void>("install_app_update");
+}
+
+export function onAppUpdateProgress(
+  callback: (progress: AppUpdateProgress) => void,
+): Promise<() => void> {
+  return listen<AppUpdateProgress>("app-update", (event) =>
+    callback(event.payload),
+  );
 }
 
 export async function pickCookiesFile(): Promise<string | null> {

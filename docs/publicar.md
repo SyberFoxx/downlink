@@ -73,6 +73,10 @@ desconocido. Con OV la reputación se gana con el tiempo; con EV es inmediata.
 
 ## Qué pasa después
 
+- La **actualización automática** de escritorio lee `latest.json` de la última
+  release y verifica la firma con `plugins.updater.pubkey` de `tauri.conf.json`.
+  Mientras no exista `latest.json` o el `pubkey` esté vacío, la app solo muestra
+  el enlace a GitHub (es lo que cierra la tarea T2 de `actualizacion-1.2.md`).
 - El **aviso de versión nueva** de la app compara su versión con el tag de la
   última release. Si tagueaste `v1.0.0` con el binario en `0.10.4`, la app va a
   avisar «hay una versión nueva» para siempre: **la versión del binario y el tag

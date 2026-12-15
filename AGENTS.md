@@ -388,6 +388,19 @@ mostrarlos en Ajustes. Si ffmpeg **no** viene del `PATH`, `common_args` añade
 en el `PATH` lo encuentra solo). Por eso la copia gestionada instala `ffmpeg` y
 `ffprobe` **juntos** en `<app_data>/bin`.
 
+### Actualización de la app (`app_update.rs`)
+
+En escritorio, `tauri-plugin-updater` (solo en `cfg(desktop)`) descarga e instala
+la versión nueva contra el `latest.json` de la última release de GitHub
+(`plugins.updater.endpoints` en `tauri.conf.json`). El comando
+`install_app_update` descarga, el plugin verifica la firma minisign, instala y
+`app.restart()` reinicia; emite el progreso por el evento `app-update`. La
+interfaz solo muestra «Actualizar ahora» si `app_update_auto` dice que
+`plugins.updater.pubkey` tiene clave pública; sin ella queda el enlace a la
+release. El `pubkey` y el `latest.json` firmado los publica la tarea T2 de
+`odd/tasks/actualizacion-1.2.md`. En Linux el updater instala sobre el AppImage
+(no sobre `.deb`/`.rpm`); en Windows usa el instalador NSIS/MSI en modo pasivo.
+
 ### Auto-update de yt-dlp (`updater.rs`)
 
 Descarga la copia gestionada de yt-dlp desde los *releases* oficiales de GitHub
