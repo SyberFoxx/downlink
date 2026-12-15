@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+    <id>io.github.syberfoxx.Downlink</id>
+    <launchable type="desktop-id">io.github.syberfoxx.Downlink.desktop</launchable>
+    <name>Downlink</name>
+    <developer id="io.github.syberfoxx">
+        <name>Ramses Sotomayor</name>
+    </developer>
+    <content_rating type="oars-1.1">
+    </content_rating>
+    <keywords>
+        <keyword>download</keyword>
+        <keyword>video</keyword>
+        <keyword>audio</keyword>
+        <keyword>youtube</keyword>
+    </keywords>
+    <summary>Download video and audio from more than 1800 sites</summary>
+    <metadata_license>CC0-1.0</metadata_license>
+    <project_license>MIT</project_license>
+    <url type="homepage">https://github.com/SyberFoxx/downlink</url>
+    <url type="bugtracker">https://github.com/SyberFoxx/downlink/issues</url>
+    <supports>
+        <control>pointing</control>
+        <control>keyboard</control>
+    </supports>
+    <description>
+        <p>
+            Downlink downloads video and audio from YouTube, TikTok, Instagram and more than 1800 sites with a modern interface: choose format and quality, trim clips, add subtitles, normalize the volume and re-download from history.
+        </p>
+    </description>
+    <screenshots>
+        <screenshot type="default">
+            <image>https://raw.githubusercontent.com/SyberFoxx/downlink/main/site/og.png</image>
+            <caption>Downlink</caption>
+        </screenshot>
+    </screenshots>
+    <releases>
+        <release version="1.0.1" date="2026-11-28">
+            <description><p>See CHANGELOG.md for details.</p></description>
+        </release>
+    </releases>
+    <update_contact>https://github.com/SyberFoxx/downlink/issues</update_contact>
+</component>

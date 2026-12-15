@@ -42,7 +42,7 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
 - T9 — S9 — Multi-selección, reintentar los fallidos y prioridad en la cola — HECHO
 - T10 — S10 — Carpeta destino con SAF y permiso persistente en Android — HECHO
 - T11 — S11 — D-pad y foco para Android TV, o quitar `leanback` — HECHO
-- T12 — S12 — Adelgazar el APK y medir el tamaño antes/después — PENDIENTE
+- T12 — S12 — Adelgazar el APK y medir el tamaño antes/después — HECHO
 - T13 — S13 — Deshacer en vaciar historial y limpiar cola — HECHO
 
 ## Log
@@ -123,3 +123,15 @@ alcance: idioma, flujo de escritorio, argumentos de yt-dlp y Android de verdad.
   «Descargar»/«Ahora no»; la decisión está en `clipboard.ts` con tests. Probado
   en Linux/Wayland: `wl-copy` con una URL hizo aparecer la burbuja (lee el
   portapapeles en segundo plano). El botón usa el análisis de siempre.
+
+- **L17** T12 implementada: el job de Android compila con `--target aarch64`
+  (antes Tauri compilaba las cuatro ABI y el APK universal cargaba
+  `libdownlink_lib.so` de x86, x86_64 y armv7: 22,4 MB sin usar); el stdlib de
+  Python pierde `test`, `unittest`, `pydoc`/`pydoc_data`, `doctest`, `pdb`,
+  `turtle`, `code` y `_pyrepl`, y se comprime con `zip -9 -X`. Medido con los
+  artefactos de `workflow_dispatch` (antes: run 49052780318; después:
+  49582395119): APK 61.116.822 → 50.283.763 bytes (-17,7 %), contenido
+  descomprimido 113.093.113 → 90.020.019 (-20,4 %), `libpython-stdlib.so`
+  14.867.403 → 13.789.541 y stdlib descomprimido 38.855.175 → 35.910.925
+  (-7,6 %). No hay teléfono conectado ahora, así que la medición es sobre el
+  artefacto (tamaño de descarga y suma descomprimida), no con `adb install`.

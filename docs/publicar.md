@@ -37,19 +37,39 @@ Sin ellos el release sigue igual que el APK sin firmar, pero SmartScreen muestra
 (OV o EV); uno autofirmado no cambia nada, Windows lo sigue marcando como
 desconocido. Con OV la reputación se gana con el tiempo; con EV es inmediata.
 
+## Distribución (Scoop, winget, AUR y Flathub)
+
+Los manifiestos viven en el repo y el job `release` los actualiza solo en cada
+tag con `scripts/dist-manifests.py`:
+
+| Canal | Dónde | Publicación |
+|---|---|---|
+| **Scoop** | `bucket/downlink.json` | Este repo es el bucket: `scoop bucket add downlink https://github.com/SyberFoxx/downlink` y `scoop install downlink`. El manifiesto tiene `checkver`/`autoupdate` contra las releases |
+| **winget** | `packaging/winget/SyberFoxx/Downlink/<versión>/` | La primera vez hay que abrir el PR a microsoft/winget-pkgs (`wingetcreate submit packaging/winget/SyberFoxx/Downlink/<versión>`). Después, el job `winget` lo hace con `WINGET_TOKEN` (PAT con permiso sobre el fork de winget-pkgs) |
+| **AUR** | `packaging/aur/` (`PKGBUILD`, `.SRCINFO`, `.desktop`) | Con el secreto `AUR_SSH_KEY` (clave privada SSH de la cuenta AUR) el job `release` hace push a `ssh://aur@aur.archlinux.org/downlink.git`. Sin la clave, copiá los tres archivos al repo de AUR a mano |
+| **Flathub** | `packaging/flathub/` | Abrí un PR a `flathub/flathub` (rama `new-pr`) con el manifiesto, `cargo-sources.json`, `node-sources.json`, el `.desktop` y el `.metainfo.xml`. La actualización de cada release en Flathub también es un PR a su repo de la app |
+
+Secretos opcionales: `AUR_SSH_KEY` y `WINGET_TOKEN`. Si faltan, el release sigue
+y solo avisa.
+
+Los sources de Flathub dependen de los locks; el job `release` los regenera
+automáticamente con `flatpak-cargo-generator.py` y `flatpak-node-generator`
+antes de actualizar el manifiesto. Para hacerlo a mano:
+
+```bash
+python3 flatpak-cargo-generator.py src-tauri/Cargo.lock -o packaging/flathub/cargo-sources.json
+flatpak-node-generator npm package-lock.json -o packaging/flathub/node-sources.json
+```
+
 ## Cada versión
 
 0. **Mirar la auditoría de dependencias**: el job ignora una lista concreta de
    avisos transitivos (Tauri/GTK y reqwest) que este repo no puede arreglar por
    su cuenta. Si aparece uno **nuevo**, el CI falla: tratalo antes de publicar.
 1. **Mergear los PRs** en `main`.
-2. **Subir la versión** —no hay script— y añadir la entrada del CHANGELOG:
-   - `package.json` → `"version"`
-   - `package-lock.json` → `"version"` en la raíz y en `packages[""]`
-   - `src-tauri/tauri.conf.json` → `"version"`
-   - `src-tauri/Cargo.toml` → `version`; `Cargo.lock` se actualiza solo con
-     cualquier `cargo check`
-   - `CHANGELOG.md` → mover `[Unreleased]` a `[X.Y.Z] - AAAA-MM-DD`
+2. **Subir la versión** con `scripts/bump.sh X.Y.Z` y añadir la entrada del
+   CHANGELOG:
+   - `CHANGELOG.md` → mover `[Sin publicar]` a `[X.Y.Z] - AAAA-MM-DD`
 
    La versión de la interfaz **no** se escribe a mano: el pie de la barra
    lateral la pide al backend (`app_version`), así que basta con `Cargo.toml`.
@@ -73,6 +93,10 @@ desconocido. Con OV la reputación se gana con el tiempo; con EV es inmediata.
 
 ## Qué pasa después
 
+- La **actualización automática** de escritorio lee `latest.json` de la última
+  release y verifica la firma con `plugins.updater.pubkey` de `tauri.conf.json`.
+  Mientras no exista `latest.json` o el `pubkey` esté vacío, la app solo muestra
+  el enlace a GitHub (es lo que cierra la tarea T2 de `actualizacion-1.2.md`).
 - El **aviso de versión nueva** de la app compara su versión con el tag de la
   última release. Si tagueaste `v1.0.0` con el binario en `0.10.4`, la app va a
   avisar «hay una versión nueva» para siempre: **la versión del binario y el tag

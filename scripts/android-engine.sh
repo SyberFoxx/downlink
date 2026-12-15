@@ -382,7 +382,11 @@ step_package() {
 	#     virtuales, la biblioteca estática de incrustación (52 MB) y el bytecode
 	#     de los niveles de optimización `-O` (que no se usan).
 	find "$PREFIX/lib/python$PY_SHORT" -name '*.so' -exec "$STRIP" --strip-all {} +
-	rm -rf "$PREFIX/lib/python$PY_SHORT"/{idlelib,tkinter,turtledemo,ensurepip,venv,lib2to3}
+	# Fuera lo que yt-dlp no usa: consola gráfica, entornos virtuales, herramientas
+	# de desarrollo (pydoc, unittest, doctest, pdb, REPL nuevo) y sus tests.
+	rm -rf "$PREFIX/lib/python$PY_SHORT"/{idlelib,tkinter,turtledemo,ensurepip,venv,lib2to3,test,unittest,pydoc_data,_pyrepl}
+	rm -f "$PREFIX/lib/python$PY_SHORT"/{pydoc.py,turtle.py,doctest.py,pdb.py,code.py}
+	find "$PREFIX/lib/python$PY_SHORT/lib-dynload" -name '*test*' -delete
 	rm -rf "$PREFIX/lib/python$PY_SHORT"/config-*
 	find "$PREFIX/lib/python$PY_SHORT" -name '*.opt-*.pyc' -delete
 	# Se deja el bytecode normal sí: ahorra compilar el stdlib en el teléfono la
@@ -397,7 +401,8 @@ step_package() {
 	install -D -m 644 "$SRC/cacert.pem" "$PREFIX/lib/python$PY_SHORT/cacert.pem"
 
 	rm -f "$WORK/out/libpython-stdlib.so"
-	(cd "$PREFIX/lib" && zip -q -r "$WORK/out/libpython-stdlib.so" "python$PY_SHORT")
+	# `-9`: máxima compresión deflate; `-X` no guarda atributos extra.
+	(cd "$PREFIX/lib" && zip -9 -q -r -X "$WORK/out/libpython-stdlib.so" "python$PY_SHORT")
 
 	# yt-dlp viaja también dentro del APK: así la app funciona nada más
 	# instalarla. La copia gestionada —la que se actualiza sola— manda sobre

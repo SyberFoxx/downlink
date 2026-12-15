@@ -22,7 +22,7 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
 
 ## Tasks
 
-- T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — PENDIENTE
+- T1 — S1 — Integrar `tauri-plugin-updater` con el canal de GitHub Releases — HECHO
 - T2 — S2 — Generar `latest.json` firmado en `release.yml` con la clave de minisign — PENDIENTE
 - T3 — S5 — Log a archivo rotado y su ruta en Ajustes — HECHO
 - T4 — S4 — Comando y botón «Copiar informe» con versiones y últimas 200 líneas — HECHO
@@ -64,3 +64,13 @@ cuando algo falla, el usuario no tiene nada que mandar. Esto lo cierra.
   últimas 200 líneas de `stderr` de yt-dlp desde un buffer en memoria
   (`informe.rs`). Ajustes lo copia con `tauri-plugin-clipboard-manager`. En una
   ejecución real, el portapapeles quedó con el informe completo.
+
+- **L9** T1 implementada: `tauri-plugin-updater` registrado solo en escritorio,
+  comando `install_app_update` (descarga, verifica la firma, instala y reinicia
+  con `app.restart()`) con progreso por el evento `app-update`, y botón
+  «Actualizar ahora» en «Acerca de» solo si `plugins.updater.pubkey` tiene clave
+  pública (`app_update_auto`). Verificado de punta a punta con una clave de
+  prueba y un `latest.json` local servido por HTTP: la app descargó el paquete,
+  pasó la verificación minisign, sustituyó el AppImage indicado por `APPIMAGE`
+  y lanzó el reinicio. Con la publicación real (`latest.json` del release y el
+  `pubkey` de la clave del usuario) queda pendiente T2.

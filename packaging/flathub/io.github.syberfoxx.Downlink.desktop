@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Downlink
+Comment=Download video and audio from more than 1800 sites
+Exec=downlink
+Icon=io.github.syberfoxx.Downlink
+Terminal=false
+Categories=AudioVideo;Video;Network;
+Keywords=download;video;audio;youtube;
+StartupWMClass=downlink

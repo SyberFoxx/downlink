@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+PackageIdentifier: SyberFoxx.Downlink
+PackageVersion: 1.0.1
+PackageLocale: en-US
+Publisher: Ramses Sotomayor
+PublisherUrl: https://github.com/SyberFoxx/downlink
+PackageName: Downlink
+PackageUrl: https://github.com/SyberFoxx/downlink
+License: MIT
+LicenseUrl: https://github.com/SyberFoxx/downlink/blob/main/LICENSE
+ShortDescription: Download video and audio from more than 1800 sites
+Description: Downlink downloads video and audio from YouTube, TikTok, Instagram and more than 1800 sites with a modern interface, quality selection, clip trimming, subtitles, volume normalization and re-download from history.
+Moniker: downlink
+Tags:
+  - downloader
+  - video
+  - audio
+  - yt-dlp
+  - ffmpeg
+ManifestType: defaultLocale
+ManifestVersion: 1.10.0

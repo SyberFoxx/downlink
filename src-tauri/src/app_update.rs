@@ -13,6 +13,21 @@ const USER_AGENT: &str = "Downlink-App";
 /// Cuántos caracteres de las notas de la release se muestran como mucho.
 const NOTAS_MAX: usize = 600;
 
+/// Evento con el progreso de la actualización en curso.
+pub const APP_UPDATE_EVENT: &str = "app-update";
+
+/// Progreso de la descarga e instalación, listo para la interfaz.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppUpdateProgress {
+    /// `downloading`, `installing`, `done` o `error`.
+    pub phase: &'static str,
+    pub downloaded: u64,
+    pub total: Option<u64>,
+    pub percent: Option<f64>,
+    pub message: Option<String>,
+}
+
 /// Aviso de versión nueva, listo para la interfaz.
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,6 +133,110 @@ fn recortar(notas: &str) -> String {
     format!("{}…", recortadas.trim_end())
 }
 
+/// `true` si `plugins.updater.pubkey` tiene una clave pública.
+///
+/// Sin la clave el plugin no puede verificar la firma del paquete descargado;
+/// hasta que la release publique `latest.json` (T2) la interfaz ofrece solo el
+/// enlace a GitHub.
+pub(crate) fn tiene_clave_publica(updater: Option<&serde_json::Value>) -> bool {
+    updater
+        .and_then(|config| config.get("pubkey"))
+        .and_then(|pubkey| pubkey.as_str())
+        .is_some_and(|pubkey| !pubkey.trim().is_empty())
+}
+
+/// `true` si esta compilación puede descargar e instalar actualizaciones.
+pub fn configurada(app: &tauri::AppHandle) -> bool {
+    tiene_clave_publica(app.config().plugins.0.get("updater"))
+}
+
+/// Descarga, verifica la firma e instala la última versión publicada y reinicia
+/// la app. Solo escritorio: en Android la actualización va aparte (T6).
+#[cfg(desktop)]
+pub async fn install(app: &tauri::AppHandle) -> Result<(), String> {
+    use tauri::Emitter;
+    use tauri_plugin_updater::UpdaterExt;
+
+    if !configurada(app) {
+        return Err(
+            "La actualización automática no está disponible en esta versión; descargala desde GitHub."
+                .to_string(),
+        );
+    }
+
+    let updater = app
+        .updater()
+        .map_err(|error| format!("No se pudo preparar la actualización: {error}"))?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|error| format!("No se pudo consultar la actualización: {error}"))?
+        .ok_or_else(|| "Ya tenés la última versión instalada.".to_string())?;
+
+    let mut descargado = 0u64;
+    let app_descarga = app.clone();
+    let app_instalacion = app.clone();
+    let resultado = update
+        .download_and_install(
+            move |chunk, total| {
+                descargado += chunk as u64;
+                let percent = total
+                    .filter(|total| *total > 0)
+                    .map(|total| (descargado as f64 / total as f64 * 100.0).min(100.0));
+                let _ = app_descarga.emit(
+                    APP_UPDATE_EVENT,
+                    AppUpdateProgress {
+                        phase: "downloading",
+                        downloaded: descargado,
+                        total,
+                        percent,
+                        message: None,
+                    },
+                );
+            },
+            move || {
+                let _ = app_instalacion.emit(
+                    APP_UPDATE_EVENT,
+                    AppUpdateProgress {
+                        phase: "installing",
+                        downloaded: 0,
+                        total: None,
+                        percent: None,
+                        message: None,
+                    },
+                );
+            },
+        )
+        .await;
+
+    if let Err(error) = resultado {
+        let mensaje = format!("No se pudo instalar la actualización: {error}");
+        let _ = app.emit(
+            APP_UPDATE_EVENT,
+            AppUpdateProgress {
+                phase: "error",
+                downloaded: 0,
+                total: None,
+                percent: None,
+                message: Some(mensaje.clone()),
+            },
+        );
+        return Err(mensaje);
+    }
+
+    let _ = app.emit(
+        APP_UPDATE_EVENT,
+        AppUpdateProgress {
+            phase: "done",
+            downloaded: 0,
+            total: None,
+            percent: None,
+            message: None,
+        },
+    );
+    app.restart();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -166,5 +285,20 @@ mod tests {
     #[test]
     fn las_notas_cortas_pasan_enteras() {
         assert_eq!(recortar("  Arreglos varios  "), "Arreglos varios");
+    }
+
+    #[test]
+    fn la_clave_publica_decide_si_hay_actualizacion_automatica() {
+        assert!(!tiene_clave_publica(None));
+        assert!(!tiene_clave_publica(Some(&serde_json::json!({}))));
+        assert!(!tiene_clave_publica(Some(
+            &serde_json::json!({ "pubkey": "" })
+        )));
+        assert!(!tiene_clave_publica(Some(
+            &serde_json::json!({ "pubkey": "   " })
+        )));
+        assert!(tiene_clave_publica(Some(
+            &serde_json::json!({ "pubkey": "RWQ..." })
+        )));
     }
 }

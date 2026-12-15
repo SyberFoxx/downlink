@@ -87,8 +87,15 @@ downlink/
 │   │           └── DownloadService.kt                  # Servicio en primer plano + notificación
 │   ├── Cargo.toml
 │   └── tauri.conf.json          # Configuración de ventana, bundle e identificador
+├── bucket/
+│   └── downlink.json            # Manifiesto de Scoop (este repo es el bucket)
+├── packaging/
+│   ├── winget/SyberFoxx/Downlink/<versión>/  # Manifiestos de winget (3 YAML)
+│   ├── aur/                     # PKGBUILD, .SRCINFO y .desktop para AUR
+│   └── flathub/                 # Manifiesto Flatpak, sources generados y metainfo
 ├── docs/
 │   ├── android-v1.md            # Plan y estado del port a Android + ideas post-v1
+│   ├── publicar.md              # Checklist de release y distribución
 │   └── banner.png               # Portada del README (la genera site/banner.sh)
 └── .github/workflows/
     ├── ci.yml                   # CI: frontend + Rust (ubuntu + windows)
@@ -126,6 +133,19 @@ Para empaquetar en Linux hace falta el paquete **`-devel`** de appindicator
 (ver «Trampas técnicas»).
 
 El frontend también soporta `npm run dev` (Vite solo, sin shell nativo — los `invoke()` fallarán).
+
+### Manifiestos de distribución
+
+`scripts/dist-manifests.py --version X.Y.Z --dist dist` reescribe, a partir de
+los artefactos del release, `bucket/downlink.json` (Scoop: versión, URL del ZIP
+portable y hash), `packaging/winget/SyberFoxx/Downlink/<versión>/` (winget, con
+el hash del NSIS), `packaging/aur/PKGBUILD` + `.SRCINFO` (AUR, con el SHA-256
+del tarball del tag) y el tag/release de `packaging/flathub/`. El job `release`
+lo ejecuta y pushea el commit a `main`; si hay `AUR_SSH_KEY`, además publica en
+AUR, y el job `winget` abre el PR a microsoft/winget-pkgs si hay `WINGET_TOKEN`.
+El job también regenera `packaging/flathub/cargo-sources.json` y
+`node-sources.json` con los locks del release (si el generador falla, avisa y
+quedan los anteriores; el comando manual está en `docs/publicar.md`).
 
 ### Bump de versión
 
@@ -388,6 +408,19 @@ mostrarlos en Ajustes. Si ffmpeg **no** viene del `PATH`, `common_args` añade
 en el `PATH` lo encuentra solo). Por eso la copia gestionada instala `ffmpeg` y
 `ffprobe` **juntos** en `<app_data>/bin`.
 
+### Actualización de la app (`app_update.rs`)
+
+En escritorio, `tauri-plugin-updater` (solo en `cfg(desktop)`) descarga e instala
+la versión nueva contra el `latest.json` de la última release de GitHub
+(`plugins.updater.endpoints` en `tauri.conf.json`). El comando
+`install_app_update` descarga, el plugin verifica la firma minisign, instala y
+`app.restart()` reinicia; emite el progreso por el evento `app-update`. La
+interfaz solo muestra «Actualizar ahora» si `app_update_auto` dice que
+`plugins.updater.pubkey` tiene clave pública; sin ella queda el enlace a la
+release. El `pubkey` y el `latest.json` firmado los publica la tarea T2 de
+`odd/tasks/actualizacion-1.2.md`. En Linux el updater instala sobre el AppImage
+(no sobre `.deb`/`.rpm`); en Windows usa el instalador NSIS/MSI en modo pasivo.
+
 ### Auto-update de yt-dlp (`updater.rs`)
 
 Descarga la copia gestionada de yt-dlp desde los *releases* oficiales de GitHub
@@ -460,7 +493,11 @@ La interfaz **no usa colores de Tailwind directamente**: usa *tokens* semántico
 ### Android (Kotlin + JNI)
 
 El proyecto nativo vive en `src-tauri/gen/android/` (se crea con `tauri android init`,
-no lo regeneres a la ligera). Piezas clave:
+no lo regeneres a la ligera). El APK se construye con `--target aarch64`: sin eso
+Tauri compila las cuatro ABI y empaqueta librerías que no se pueden usar. Los
+motores de `scripts/android-engine.sh` se empaquetan en `jniLibs/arm64-v8a`; al
+stdlib de Python se le quitan herramientas de desarrollo y tests y se comprime
+con `zip -9 -X`. Piezas clave:
 
 - **`MainActivity.kt`**: métodos `@Keep` que Rust llama por JNI (`with_webview(...)
   .jni_handle().exec(...)`, siempre en el hilo del webview). Hace de puente para
@@ -677,7 +714,7 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   artefactos.
 - Job **android** (ubuntu): instala JDK 17 + SDK + NDK r28, construye los
   motores con `scripts/android-engine.sh` (cacheado por hash del script; el
-  script ya es reanudable por `stamps`), compila con `tauri android build --apk`
+  script ya es reanudable por `stamps`), compila con `tauri android build --apk --target aarch64`
   y sube el artefacto `instaladores-Android`. Firma solo si existen los secretos
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y
   `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar**, el job lo
@@ -690,7 +727,12 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   la release ya existe). Las notas salen de `scripts/release-notes.sh <versión>`
   (la sección del `CHANGELOG.md`); si no hay sección, `--generate-notes`. **Ojo**: los artefactos llegan con la subcarpeta de cada
   plataforma (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande
-  a directorios y `gh` falla con «read dist/rpm: is a directory».
+  a directorios y `gh` falla con «read dist/rpm: is a directory». Después
+  actualiza los manifiestos con `scripts/dist-manifests.py` y los pushea a
+  `main`, y publica en AUR si existe `AUR_SSH_KEY`.
+- Job **winget** (solo con tag, Windows): si existe `WINGET_TOKEN`, descarga
+  `wingetcreate` y abre el PR de actualización en microsoft/winget-pkgs; sin el
+  token avisa y no hace nada.
 
 ## Estado y roadmap
 
