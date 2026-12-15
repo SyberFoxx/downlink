@@ -7,7 +7,7 @@ use crate::queue::JobView;
 
 /// Lo que se guarda en `queue.json`: los trabajos pendientes y el siguiente id,
 /// para que al reabrir la app no se repitan identificadores.
-#[derive(Debug, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PersistedQueue {
     pub next_id: u64,

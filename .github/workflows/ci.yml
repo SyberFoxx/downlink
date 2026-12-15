@@ -141,6 +141,11 @@ jobs:
         working-directory: src-tauri
         run: cargo test
 
+      - name: Nombres largos en Windows (yt-dlp)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/verify-windows-filenames.ps1
+
       - name: Build de prueba
         working-directory: src-tauri
         run: cargo check

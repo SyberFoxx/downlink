@@ -261,6 +261,31 @@ jobs:
           path: dist
           merge-multiple: true
 
+      # `latest.json` se firma con minisign y se sube con los instaladores; es lo
+      # que lee `tauri-plugin-updater` para actualizar solo. Sin la clave queda
+      # el aviso y la actualización automática no se publica.
+      - name: Generar latest.json firmado (updater)
+        env:
+          MINISIGN_KEY: ${{ secrets.MINISIGN_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$MINISIGN_KEY" ]; then
+            echo "::warning::Sin MINISIGN_KEY no se publica latest.json; la actualización automática no funcionará."
+            exit 0
+          fi
+          if ! command -v minisign >/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+          fi
+          printf '%s' "$MINISIGN_KEY" > /tmp/minisign.key
+          chmod 600 /tmp/minisign.key
+          version="${TAG#v}"
+          args=(--version "$version" --dist dist --key /tmp/minisign.key)
+          if scripts/release-notes.sh "$version" > /tmp/notas-updater.md 2>/dev/null; then
+            args+=(--notes-file /tmp/notas-updater.md)
+          fi
+          python3 scripts/latest-json.py "${args[@]}"
+          rm -f /tmp/minisign.key
+
       - name: Calcular sumas SHA-256
         run: |
           # Con nombres planos (sin las subcarpetas deb/, rpm/…), que es como
@@ -268,6 +293,25 @@ jobs:
           find dist -type f -print0 | sort -z | xargs -0 sha256sum \
             | sed -E 's#  .*/#  #' > SHA256SUMS.txt
           cat SHA256SUMS.txt
+
+      # La firma GPG de SHA256SUMS.txt permite comprobar que los archivos son
+      # los de la release sin depender solo de HTTPS. La clave pública vive en
+      # `docs/downlink-gpg-key.asc`.
+      - name: Firmar SHA256SUMS.txt (GPG)
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "::warning::Sin GPG_PRIVATE_KEY no se firma SHA256SUMS.txt."
+            exit 0
+          fi
+          export GNUPGHOME="$(mktemp -d)"
+          chmod 700 "$GNUPGHOME"
+          printf '%s\n' "$GPG_PRIVATE_KEY" | gpg --batch --import >/dev/null 2>&1
+          gpg --batch --yes --armor --detach-sign \
+            --local-user 12B7185EDAE26EAB2E8836B85D3CEB3BBDC0DAB2 SHA256SUMS.txt
+          gpg --verify SHA256SUMS.txt.asc SHA256SUMS.txt
+          rm -rf "$GNUPGHOME"
 
       - name: Crear la release con los instaladores
         env:
@@ -282,6 +326,9 @@ jobs:
             exit 1
           fi
           assets+=(SHA256SUMS.txt)
+          if [ -f SHA256SUMS.txt.asc ]; then
+            assets+=(SHA256SUMS.txt.asc)
+          fi
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --clobber
           else
