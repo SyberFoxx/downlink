@@ -296,3 +296,98 @@ jobs:
             fi
             gh release create "$tag" "${assets[@]}" "${notas[@]}" --title "Downlink $tag"
           fi
+
+      # Deja los manifiestos (Scoop, winget, AUR y Flathub) apuntando a la
+      # versión recién publicada. Si main está protegida, avisa y sigue: la
+      # release ya quedó publicada.
+      - name: Actualizar manifiestos de distribución
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main FETCH_HEAD
+          # Los sources de Flathub dependen de los locks; si fallan, se quedan
+          # los anteriores y se avisa (la release ya está publicada).
+          python3 -m venv /tmp/flatpak-tools
+          /tmp/flatpak-tools/bin/pip install --quiet aiohttp tomlkit pyyaml \
+            "git+https://github.com/flatpak/flatpak-builder-tools.git#subdirectory=node"
+          curl -fsSL -o /tmp/flatpak-cargo-generator.py \
+            https://raw.githubusercontent.com/flatpak/flatpak-builder-tools/master/cargo/flatpak-cargo-generator.py
+          if /tmp/flatpak-tools/bin/python /tmp/flatpak-cargo-generator.py \
+               src-tauri/Cargo.lock -o /tmp/cargo-sources.json \
+             && /tmp/flatpak-tools/bin/flatpak-node-generator npm package-lock.json \
+               -o /tmp/node-sources.json; then
+            cp /tmp/cargo-sources.json /tmp/node-sources.json packaging/flathub/
+          else
+            echo "::warning::No se regeneraron los sources de Flathub; quedan los anteriores."
+          fi
+          python3 scripts/dist-manifests.py --version "$version" --dist dist
+          git add bucket packaging
+          if git diff --cached --quiet; then
+            echo "Los manifiestos ya estaban al día."
+          else
+            git commit -m "chore(distribución): manifiestos de $version"
+            if ! git push origin main; then
+              echo "::warning::No se pudo pushear la actualización de manifiestos a main (¿rama protegida?). El commit quedó solo en el job."
+              git log -1 --stat
+            fi
+          fi
+
+      # Opcional: publicar también en AUR si está la clave SSH. Sin la clave,
+      # los archivos quedan listos en packaging/aur/.
+      - name: Publicar en AUR (opcional)
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$AUR_SSH_KEY" ]; then
+            echo "::notice::Sin AUR_SSH_KEY no se publica en AUR; los archivos quedan en packaging/aur/."
+            exit 0
+          fi
+          install -m 700 -d "$HOME/.ssh"
+          printf '%s\n' "$AUR_SSH_KEY" > "$HOME/.ssh/aur"
+          chmod 600 "$HOME/.ssh/aur"
+          export GIT_SSH_COMMAND="ssh -i $HOME/.ssh/aur -o StrictHostKeyChecking=accept-new"
+          rm -rf /tmp/aur-pkg
+          if ! git clone ssh://aur@aur.archlinux.org/downlink.git /tmp/aur-pkg; then
+            echo "::warning::No se pudo clonar el repositorio de AUR (¿el paquete todavía no existe?)."
+            exit 0
+          fi
+          cp packaging/aur/PKGBUILD packaging/aur/.SRCINFO packaging/aur/com.ramses.downlink.desktop /tmp/aur-pkg/
+          cd /tmp/aur-pkg
+          git config user.name "Ramses Sotomayor"
+          git config user.email "actions@github.com"
+          git add PKGBUILD .SRCINFO com.ramses.downlink.desktop
+          if git diff --cached --quiet; then
+            echo "AUR ya estaba al día."
+          else
+            git commit -m "Actualizar a ${TAG#v}"
+            git push || echo "::warning::No se pudo pushear a AUR."
+          fi
+
+  # Opcional: abre el PR de actualización en microsoft/winget-pkgs con
+  # wingetcreate. La primera publicación del paquete es manual (ver
+  # docs/publicar.md); a partir de ahí este job la mantiene al día.
+  winget:
+    name: Publicar en winget (opcional)
+    needs: [release]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Actualizar winget-pkgs
+        shell: pwsh
+        env:
+          WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}
+        run: |
+          if (-not $env:WINGET_TOKEN) {
+            Write-Host "::notice::Sin WINGET_TOKEN no se abre el PR a winget-pkgs; los manifiestos quedan en packaging/winget."
+            exit 0
+          }
+          $version = (Get-Content package.json | ConvertFrom-Json).version
+          Invoke-WebRequest -Uri "https://aka.ms/wingetcreate/latest" -OutFile wingetcreate.exe
+          .\wingetcreate.exe update SyberFoxx.Downlink -u "https://github.com/SyberFoxx/downlink/releases/download/v$version/Downlink_${version}_x64-setup.exe" -v $version -t $env:WINGET_TOKEN --submit

@@ -1,0 +1,23 @@
+pkgbase = downlink
+	pkgdesc = Download video and audio from more than 1800 sites
+	pkgver = 1.0.1
+	pkgrel = 1
+	url = https://github.com/SyberFoxx/downlink
+	arch = x86_64
+	license = MIT
+	makedepends = cargo
+	makedepends = npm
+	makedepends = pkgconf
+	makedepends = rust
+	depends = gtk3
+	depends = webkit2gtk-4.1
+	depends = libayatana-appindicator
+	depends = librsvg
+	depends = openssl
+	depends = hicolor-icon-theme
+	source = downlink-1.0.1.tar.gz::https://github.com/SyberFoxx/downlink/archive/refs/tags/v1.0.1.tar.gz
+	source = com.ramses.downlink.desktop
+	sha256sums = 16c4e294f4f0e173bb852d266c7d5d5408c1379e8ffb4edd19ee7b9df3c531e4
+	sha256sums = 1106ffcfe8da0c2c4384ee865e51563b4f6eb86fdc7acbc6a6d0eeafbdf77d6f
+
+pkgname = downlink

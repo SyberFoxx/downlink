@@ -17,8 +17,8 @@ descubra e instale sin pelearse con el sistema.
 
 ## Tasks
 
-- T1 — S1 — Publicar winget y Scoop y automatizar su actualización — PENDIENTE
-- T2 — S2 — AUR y Flathub desde el código con sus manifiestos — PENDIENTE
+- T1 — S1 — Publicar winget y Scoop y automatizar su actualización — HECHO
+- T2 — S2 — AUR y Flathub desde el código con sus manifiestos — HECHO
 - T3 — S3 — ZIP portable de Windows en cada release — HECHO
 - T4 — S4 — Firmar `SHA256SUMS` con GPG y publicar la clave — PENDIENTE
 - T5 — S5 — `scripts/bump.sh` para los cinco sitios de versión — HECHO
@@ -57,3 +57,35 @@ descubra e instale sin pelearse con el sistema.
   `Downlink_<versión>_x64-portable.zip` y lo sube con los instaladores. Se
   verificó descargando el artefacto del workflow: el ZIP existe y contiene
   `Downlink.exe` y `LICENSE.txt`.
+
+- **L8** T1 implementada: `bucket/downlink.json` convierte este repo en bucket de
+  Scoop (`scoop bucket add downlink https://github.com/SyberFoxx/downlink`). La
+  v1.0.1 se instala extrayendo el NSIS con `#/dl.7z` (el ZIP portable no existía
+  aún en esa release); `autoupdate` pasa a usar el ZIP portable y el hash de
+  `SHA256SUMS.txt` desde la próxima. `packaging/winget/SyberFoxx/Downlink/1.0.1/`
+  tiene los tres YAML con el NSIS y su SHA-256 real. Los cuatro JSON/YAML se
+  validaron contra sus esquemas oficiales (Scoop `schema.json` y winget 1.10.0).
+  `scripts/dist-manifests.py` regenera todos los manifiestos desde `dist/`; se
+  probó en un árbol temporal con 9.9.9. El job `release` lo ejecuta y pushea a
+  `main`; el job `winget` abre el PR con `WINGET_TOKEN` (la primera publicación
+  es manual: `wingetcreate submit packaging/winget/...`, documentado en
+  `docs/publicar.md`). No hay `scoop`/`winget` en Linux para instalar de verdad.
+
+- **L9** T2 implementada: `packaging/aur/PKGBUILD` (+ `.SRCINFO` y `.desktop`)
+  compila desde el tarball del tag con `npm ci` + `cargo build --release`.
+  Probado con `makepkg` en CachyOS: salió `downlink-1.0.1-1-x86_64.pkg.tar.zst`
+  (3,6 MB) con binario, `.desktop`, icono y licencia. Falló primero por el
+  `-flto=auto` de `CFLAGS` de makepkg (ring quedaba en bitcode y no enlazaba):
+  el PKGBUILD lo limpia. Dependencias comprobadas con `ldd` (se añadió
+  `openssl`).
+
+- **L10** Flathub: `packaging/flathub/` tiene el manifiesto
+  `io.github.syberfoxx.Downlink.yaml` (GNOME 51; extensiones node22 y
+  rust-stable de 26.08), `cargo-sources.json`/`node-sources.json` generados con
+  los locks de v1.0.1 (1041 y 292 fuentes), `.desktop` y metainfo AppStream.
+  Construido de verdad con `org.flatpak.Builder`: salió el binario en
+  `/app/bin/downlink` (9,7 MB), `.desktop`, iconos 32/128 y metainfo, y el ref
+  `app/io.github.syberfoxx.Downlink/x86_64/master` en el repo. Se añadieron
+  `--share=network` y `--filesystem=xdg-download` a `finish-args`. El job
+  `release` regenera los sources con los locks de cada versión y actualiza el
+  tag del manifiesto; el envío a Flathub es un PR manual a `flathub/flathub`.

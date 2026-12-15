@@ -1,0 +1,42 @@
+# Maintainer: Ramses Sotomayor
+pkgname=downlink
+pkgver=1.0.1
+pkgrel=1
+pkgdesc="Download video and audio from more than 1800 sites"
+arch=('x86_64')
+url="https://github.com/SyberFoxx/downlink"
+license=('MIT')
+depends=('gtk3' 'webkit2gtk-4.1' 'libayatana-appindicator' 'librsvg' 'openssl' 'hicolor-icon-theme')
+makedepends=('cargo' 'npm' 'pkgconf' 'rust')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        'com.ramses.downlink.desktop')
+sha256sums=('16c4e294f4f0e173bb852d266c7d5d5408c1379e8ffb4edd19ee7b9df3c531e4'
+            '1106ffcfe8da0c2c4384ee865e51563b4f6eb86fdc7acbc6a6d0eeafbdf77d6f')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export CARGO_HOME="$srcdir/cargo"
+  npm ci --no-audit --no-fund
+  cargo fetch --locked --manifest-path src-tauri/Cargo.toml
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export CARGO_HOME="$srcdir/cargo"
+  # makepkg pasa `-flto=auto` en CFLAGS: los objetos de ring quedan en bitcode
+  # LTO y el enlace de Rust no los expande (símbolos ring_core_* sin definir).
+  export CFLAGS="${CFLAGS//-flto=auto/}"
+  export CXXFLAGS="${CXXFLAGS//-flto=auto/}"
+  npm run build
+  cargo build --release --locked --manifest-path src-tauri/Cargo.toml
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  install -Dm755 src-tauri/target/release/downlink "$pkgdir/usr/bin/downlink"
+  install -Dm644 "$srcdir/com.ramses.downlink.desktop" \
+    "$pkgdir/usr/share/applications/com.ramses.downlink.desktop"
+  install -Dm644 src-tauri/icons/128x128.png \
+    "$pkgdir/usr/share/icons/hicolor/128x128/apps/com.ramses.downlink.png"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

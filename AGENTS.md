@@ -87,8 +87,15 @@ downlink/
 │   │           └── DownloadService.kt                  # Servicio en primer plano + notificación
 │   ├── Cargo.toml
 │   └── tauri.conf.json          # Configuración de ventana, bundle e identificador
+├── bucket/
+│   └── downlink.json            # Manifiesto de Scoop (este repo es el bucket)
+├── packaging/
+│   ├── winget/SyberFoxx/Downlink/<versión>/  # Manifiestos de winget (3 YAML)
+│   ├── aur/                     # PKGBUILD, .SRCINFO y .desktop para AUR
+│   └── flathub/                 # Manifiesto Flatpak, sources generados y metainfo
 ├── docs/
 │   ├── android-v1.md            # Plan y estado del port a Android + ideas post-v1
+│   ├── publicar.md              # Checklist de release y distribución
 │   └── banner.png               # Portada del README (la genera site/banner.sh)
 └── .github/workflows/
     ├── ci.yml                   # CI: frontend + Rust (ubuntu + windows)
@@ -126,6 +133,19 @@ Para empaquetar en Linux hace falta el paquete **`-devel`** de appindicator
 (ver «Trampas técnicas»).
 
 El frontend también soporta `npm run dev` (Vite solo, sin shell nativo — los `invoke()` fallarán).
+
+### Manifiestos de distribución
+
+`scripts/dist-manifests.py --version X.Y.Z --dist dist` reescribe, a partir de
+los artefactos del release, `bucket/downlink.json` (Scoop: versión, URL del ZIP
+portable y hash), `packaging/winget/SyberFoxx/Downlink/<versión>/` (winget, con
+el hash del NSIS), `packaging/aur/PKGBUILD` + `.SRCINFO` (AUR, con el SHA-256
+del tarball del tag) y el tag/release de `packaging/flathub/`. El job `release`
+lo ejecuta y pushea el commit a `main`; si hay `AUR_SSH_KEY`, además publica en
+AUR, y el job `winget` abre el PR a microsoft/winget-pkgs si hay `WINGET_TOKEN`.
+El job también regenera `packaging/flathub/cargo-sources.json` y
+`node-sources.json` con los locks del release (si el generador falla, avisa y
+quedan los anteriores; el comando manual está en `docs/publicar.md`).
 
 ### Bump de versión
 
@@ -694,7 +714,7 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   artefactos.
 - Job **android** (ubuntu): instala JDK 17 + SDK + NDK r28, construye los
   motores con `scripts/android-engine.sh` (cacheado por hash del script; el
-  script ya es reanudable por `stamps`), compila con `tauri android build --apk`
+  script ya es reanudable por `stamps`), compila con `tauri android build --apk --target aarch64`
   y sube el artefacto `instaladores-Android`. Firma solo si existen los secretos
   `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` y
   `ANDROID_KEY_PASSWORD`; sin ellos el APK sale **sin firmar**, el job lo
@@ -707,7 +727,12 @@ Verifica el CI con: `gh run watch <run-id> --exit-status`.
   la release ya existe). Las notas salen de `scripts/release-notes.sh <versión>`
   (la sección del `CHANGELOG.md`); si no hay sección, `--generate-notes`. **Ojo**: los artefactos llegan con la subcarpeta de cada
   plataforma (`dist/deb/…`, `dist/rpm/…`, `dist/msi/…`), así que `dist/*` expande
-  a directorios y `gh` falla con «read dist/rpm: is a directory».
+  a directorios y `gh` falla con «read dist/rpm: is a directory». Después
+  actualiza los manifiestos con `scripts/dist-manifests.py` y los pushea a
+  `main`, y publica en AUR si existe `AUR_SSH_KEY`.
+- Job **winget** (solo con tag, Windows): si existe `WINGET_TOKEN`, descarga
+  `wingetcreate` y abre el PR de actualización en microsoft/winget-pkgs; sin el
+  token avisa y no hace nada.
 
 ## Estado y roadmap
 

@@ -8,6 +8,9 @@ y el proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 ## [Sin publicar]
 
 ### Added
+- **Scoop**: `scoop bucket add downlink https://github.com/SyberFoxx/downlink` y `scoop install downlink`; el manifiesto se actualiza en cada release y lee el hash de `SHA256SUMS.txt`
+- **winget**: manifiestos en `packaging/winget/` con el instalador NSIS y su SHA-256; el release abre el PR de actualización si está `WINGET_TOKEN`
+- **AUR y Flathub desde el código**: `packaging/aur/PKGBUILD` (compila con `cargo build --release`) y manifiesto Flatpak con `cargo-sources.json`/`node-sources.json` generados; el release actualiza la versión en ambos y publica en AUR si está `AUR_SSH_KEY`
 - **Actualización automática en escritorio**: cuando hay una versión nueva, «Acerca de» ofrece «Actualizar ahora»: descarga el paquete, verifica su firma, lo instala y reinicia la app. Se apoya en `tauri-plugin-updater` y en el `latest.json` de cada release; hasta que la release lo publique, sigue estando el enlace a GitHub
 - **Partir por capítulos**: casilla en las opciones (`--split-chapters`); yt-dlp deja un archivo por capítulo con su número y título, en audio y vídeo
 - **Burbuja al copiar un enlace** (escritorio): al copiar una URL aparece una burbuja con «Descargar» o «Ahora no». Nada se descarga sin confirmar y no molesta con el mismo enlace dos veces
